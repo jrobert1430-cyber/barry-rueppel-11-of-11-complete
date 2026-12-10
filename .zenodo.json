@@ -1,0 +1,21 @@
+{
+  "title": "Complete Machine-Checked Resolution of All 11 Barry-Rueppel Hankel Conjectures (arXiv:2107.00442) and the Unimodular Anti-Symplectic Hankel SSM Inapproximability Barrier",
+  "upload_type": "software",
+  "description": "Consolidated standalone Lean 4.36.0 archive resolving 11/11 of Paul Barry's Rueppel/Hankel determinant conjectures (arXiv:2107.00442), together with a self-contained SymPy / Z3 NLSAT / SVD companion verifier (verify_wave_companion.py -> verify_wave_companion_receipt.json) establishing the Unimodular-Hankel state-complexity barrier for linear SSMs and the exact dyadic anti-symplectic involution Omega_L^T H_{2^L} Omega_L H_{2^L} + a_L^2 I_m = 0 tightening the m=64, Q=63 spectral barrier by 4.83e8x.",
+  "creators": [
+    {
+      "name": "Roberts, Josh",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0005-6232-3934"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "Hankel determinants",
+    "Rueppel sequence",
+    "Lean 4 formal verification",
+    "state-space models",
+    "anti-symplectic involution",
+    "arXiv:2107.00442"
+  ]
+}

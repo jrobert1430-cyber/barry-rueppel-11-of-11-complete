@@ -1,8 +1,25 @@
 cff-version: 1.2.0
-title: "Complete Machine-Checked Resolution of All 11 Barry-Rueppel Hankel Conjectures (arXiv:2107.00442)"
+title: "Complete Machine-Checked Resolution of All 11 Barry-Rueppel Hankel Conjectures (arXiv:2107.00442) and the Unimodular Anti-Symplectic Hankel SSM Inapproximability Barrier"
+message: "If you use these Lean 4 proofs or companion verification scripts, please cite them as below."
+type: software
+version: "2.0.0"
 authors:
-  - family-names: Roberts
-    given-names: Josh
+  - given-names: "Josh"
+    family-names: "Roberts"
     orcid: "https://orcid.org/0009-0005-6232-3934"
+    affiliation: "Independent Researcher"
 date-released: "2026-12-10"
 license: MIT
+keywords:
+  - Hankel determinants
+  - Rueppel sequence
+  - Lean 4 formal verification
+  - state-space models
+  - anti-symplectic involution
+  - linear time-invariant systems
+abstract: >-
+  Complete standalone Lean 4.36.0 machine-checked resolution of all 11 Barry-Rueppel
+  Hankel determinant conjectures (arXiv:2107.00442) paired with an exact symbolic and
+  Z3 NLSAT companion verification establishing the Unimodular Anti-Symplectic Hankel
+  inapproximability barrier for finite-rank linear state-space models (4.83e8x tighter
+  at m = 64, Q = 63).

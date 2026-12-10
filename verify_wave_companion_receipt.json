@@ -1,0 +1,93 @@
+{
+  "artifact": "barry-rueppel-11-of-11-complete",
+  "doi_candidate": "DOI-74",
+  "all_passed": true,
+  "total_elapsed_sec": 0.536,
+  "results": {
+    "unimodular_hankel_ssm_barrier": {
+      "status": "PASS",
+      "exact_unimodular_and_frob_m1_to_16": true,
+      "m64_amgm_svd_checks": {
+        "Q=2": {
+          "lb_op_err": 0.9352,
+          "actual_op_err": 2.7355,
+          "lb_tail_frob2": 54.23,
+          "actual_tail_frob2": 105.955
+        },
+        "Q=4": {
+          "lb_op_err": 0.8911,
+          "actual_op_err": 2.3937,
+          "lb_tail_frob2": 47.647,
+          "actual_tail_frob2": 91.51
+        },
+        "Q=8": {
+          "lb_op_err": 0.8208,
+          "actual_op_err": 1.9924,
+          "lb_tail_frob2": 37.727,
+          "actual_tail_frob2": 70.074
+        },
+        "Q=16": {
+          "lb_op_err": 0.708,
+          "actual_op_err": 1.5044,
+          "lb_tail_frob2": 24.063,
+          "actual_tail_frob2": 41.711
+        }
+      }
+    },
+    "anti_symplectic_involution_tightening": {
+      "status": "PASS",
+      "general_n3_anti_symplectic_involution": true,
+      "dyadic_L1_to_L3_exact": {
+        "L1_m2": {
+          "involution_exact": true,
+          "strict_gap_det_nonzero": true,
+          "hyperbolic_energy_exact": true
+        },
+        "L2_m4": {
+          "involution_exact": true,
+          "strict_gap_det_nonzero": true,
+          "hyperbolic_energy_exact": true
+        },
+        "L3_m8": {
+          "involution_exact": true,
+          "strict_gap_det_nonzero": true,
+          "hyperbolic_energy_exact": true
+        }
+      },
+      "z3_nlsat_repaired_frob_proved": true,
+      "svd_m4_to_m64": {
+        "m4": {
+          "m": 4,
+          "pair_max_err": 2.220446049250313e-16,
+          "hyp_energy_err": 0.0,
+          "violations": 0
+        },
+        "m8": {
+          "m": 8,
+          "pair_max_err": 6.661338147750939e-16,
+          "hyp_energy_err": 5.329070518200751e-15,
+          "violations": 0
+        },
+        "m16": {
+          "m": 16,
+          "pair_max_err": 8.881784197001252e-16,
+          "hyp_energy_err": 1.7763568394002505e-15,
+          "violations": 0
+        },
+        "m32": {
+          "m": 32,
+          "pair_max_err": 1.1102230246251565e-15,
+          "hyp_energy_err": 0.0,
+          "violations": 0
+        },
+        "m64": {
+          "m": 64,
+          "pair_max_err": 8.881784197001252e-16,
+          "hyp_energy_err": 1.4210854715202004e-14,
+          "violations": 0,
+          "m64_Q63_tightening_factor": 483264215.66
+        }
+      }
+    }
+  }
+}
