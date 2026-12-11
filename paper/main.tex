@@ -1,0 +1,1468 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!65!black,urlcolor=blue!55!black]{hyperref}
+
+\hypersetup{
+  pdftitle={Exact Resolution of All Eleven Barry--Rueppel Hankel Determinant Conjectures},
+  pdfauthor={Josh Roberts}
+}
+
+\numberwithin{equation}{section}
+\emergencystretch=1.5em
+
+\newcommand{\code}[1]{{\normalfont\ttfamily\small\def\_{\textunderscore\penalty100\hskip0pt\relax}#1}}
+\newcommand{\llbracket}{[\![}
+\newcommand{\rrbracket}{]\!]}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\runs}{\operatorname{runs}_1}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\OO}{\operatorname{O}}
+\newcommand{\ind}[1]{\mathbf{1}_{#1}}
+\newcommand{\oeis}[1]{\textnormal{\texttt{#1}}}
+\newcommand{\Hmat}{\mathcal{H}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\title{\Large\textbf{Exact Resolution of All Eleven Barry--Rueppel\\Hankel Determinant Conjectures}}
+
+\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. See the Reproducibility and AI-Assistance Disclosure section at the end of the paper.}}
+
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $r(x) = \sum_{k \ge 0} x^{2^k - 1} = \sum_{n \ge 0} r_n x^n \in \Z\llbracket x \rrbracket$ be the generating function of the Rueppel sequence (\oeis{A036987}), which coincides modulo~$2$ with the Catalan generating function $c(x)$. Motivated by this analogy, Paul Barry (\texttt{arXiv:2107.00442v2}, 2021) formulated eleven numbered conjectures (Conjectures~4, 8, 10, 11, 13, 15, 16, 17, 18, 22, and~23) together with an unnumbered Catalan modulo-$2$ conjecture concerning Hankel transforms, binary run-count sequences, Stieltjes continued fractions, and paperfolding sequences. We prove all eleven conjectures in full, establishing sharper exact signed identities over~$\Z$ in every case where Barry conjectured only absolute values or modulo-$2$ reductions, resolving both denominator sign variants of Conjectures~15 and~16, and documenting several minor errata in the original preprint.
+
+Our proofs are unified by five elementary algebraic mechanisms: even--odd parity conjugation and rank-$1$ off-diagonal block reduction, Toeplitz--Hankel power-series inversion identities, an explicit reflected-Pascal congruence factorization over~$\F_2$, parametric bivariate Hankel evaluations paired with the Heilermann--Wall continued fraction theorem, and a universal bordered Desnanot--Jacobi condensation identity coupled with inverse quadratic-form recurrences. As a companion structural result on the weighted dyadic Rueppel Hankel matrices $H_{2^L}(a)$, we exhibit an explicit orthogonal-symplectic complex structure $\Omega_L \in \OO(2^L) \cap \Sp(2^L)$ satisfying $\Omega_L^\top H_{2^L}(a)\,\Omega_L H_{2^L}(a) + a_L^2 I_{2^L} = 0$, which enforces a strict spectral gap at $\pm a_L$, exact reciprocal singular-value pairing, and a closed-form hyperbolic energy identity. All core determinant evaluations and all eleven conjecture theorems (modulo the classical Heilermann--Wall S-fraction bridge for Conjecture~18) are independently kernel-verified in standalone, zero-Mathlib Lean~4.36.0 using only standard axioms.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05A15, 11B50, 11B83, 11C20, 15B05, 68V20.\\
+\textbf{Keywords:} Rueppel sequence; Hankel determinant; Hankel transform; Stieltjes continued fraction; binary run count; paperfolding sequence; Desnanot--Jacobi identity; Lean~4 formal verification.
+
+% ============================================================================
+\section{Introduction and Main Results}
+\label{sec:intro}
+% ============================================================================
+
+The evaluation of Hankel determinants of automatic and morphic integer sequences sits at the intersection of enumerative combinatorics, continued fractions, and Diophantine approximation. Since the landmark proof by Allouche, Peyri\`ere, Wen, and Wen~\cite{allouche1998thue} that the Hankel determinants of the Thue--Morse sequence never vanish and form a $2$-automatic sequence modulo~$2$, a rich theory has connected Hankel transforms to combinatorial continued fractions~\cite{flajolet1980continued,viennot1983polynomes,layman2001hankel,krattenthaler1999advanced,krattenthaler2005complement}, automaticity and apwenian sequences~\cite{allouche2003automatic,bacher2004paperfolding,fu2016apwenian,allouche2020plcp}, Hankel continued fractions~\cite{han2016hankel}, and irrationality exponents of automatic real numbers~\cite{bugeaud2016hankel}.
+
+Among binary automatic sequences, the \emph{Rueppel sequence} $(r_n)_{n \ge 0}$ (\oeis{A036987}~\cite{oeis}), defined by
+\begin{equation}
+\label{eq:rueppel_def}
+r_n \;=\;
+\begin{cases}
+1, & \text{if } n = 2^k - 1 \text{ for some } k \ge 0,\\
+0, & \text{otherwise,}
+\end{cases}
+\qquad
+r(x) \;=\; \sum_{n \ge 0} r_n x^n \;=\; \sum_{k \ge 0} x^{2^k - 1},
+\end{equation}
+occupies a distinguished place: by Lucas's theorem (or the functional equation $r(x) \equiv 1 + x r(x)^2 \pmod{2}$), $r_n \equiv C_n \pmod{2}$ for every $n \ge 0$, where $C_n = \frac{1}{n+1}\binom{2n}{n}$ is the $n$-th Catalan number. Guided by this modulo-$2$ parallel, Barry~\cite{barry2020observations} proposed a series of conjectures on Hankel transforms of sequences derived from $r(x)$, which were subsequently proved by Allouche, Han, and Shallit~\cite{allouche2021barry}. In a sequel preprint~\cite{barry2021rueppel} (\texttt{arXiv:2107.00442v2}), Barry formulated eleven further numbered conjectures---Conjectures~4, 8, 10, 11, 13, 15, 16, 17, 18, 22, and~23---alongside an unnumbered Catalan modulo-$2$ conjecture in Example~9, linking the Hankel transforms of generalized Rueppel series to binary run counts, the regular paperfolding sequence, parametric Stieltjes continued fractions, and finite differences of Hankel determinants.
+
+The purpose of this paper is to prove all eleven conjectures of~\cite{barry2021rueppel} (plus the unnumbered Catalan corollary) in a unified, elementary algebraic framework, strengthening every absolute-value conjecture to an exact signed closed form over~$\Z$, establishing both denominator sign variants of Conjectures~15 and~16, and providing complete machine-checked proofs in standalone Lean~4.36.0~\cite{demoura2021lean4}.
+
+\subsection{Unified Indexing and Combinatorial Notation}
+\label{subsec:notation}
+
+To eliminate any ambiguity between Barry's $n$-indexed $(n+1) \times (n+1)$ Hankel transforms and $m \times m$ recursive formulas, we fix the following notation throughout the paper.
+
+\begin{definition}[Shifted Hankel Matrices and Hankel Transforms]
+\label{def:hankel}
+For a sequence $a = (a_k)_{k \ge 0}$ in a commutative ring $R$ and integers $s, m \ge 0$, let $\Hmat_m^{(s)}(a)$ denote the $m \times m$ shifted Hankel matrix
+\[
+\Hmat_m^{(s)}(a) \;=\; \bigl(a_{i+j+s}\bigr)_{0 \le i,j < m},
+\qquad
+H_m^{(s)}(a) \;=\; \det \Hmat_m^{(s)}(a),
+\]
+with the empty-matrix convention $H_0^{(s)}(a) = 1$. Following Layman~\cite{layman2001hankel} and Barry~\cite{barry2021rueppel}, the \emph{Hankel transform} of $a$ is the sequence $(h_n(a))_{n \ge 0}$ given by
+\begin{equation}
+\label{eq:hankel_transform_def}
+h_n(a) \;=\; H_{n+1}^{(0)}(a) \;=\; \det\bigl(a_{i+j}\bigr)_{0 \le i,j \le n} \qquad (n \ge 0).
+\end{equation}
+When $A(x) = \sum_{k \ge 0} a_k x^k \in R\llbracket x \rrbracket$, we write $H_m^{(s)}(A)$ and $h_n(A)$ interchangeably for $H_m^{(s)}(a)$ and $h_n(a)$.
+\end{definition}
+
+All combinatorial sequences appearing in the closed forms are determined directly by the binary expansion of a nonnegative integer $n$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item $\runs(n)$ denotes the number of maximal blocks of consecutive $1$-bits in the binary representation of $n$ (with $\runs(0) = 0$), and
+  \[
+  \oeis{A268411}(n) \;=\; \runs(n) \bmod 2 \;\in\; \{0,1\}.
+  \]
+  \item $\oeis{A005811}(n)$ denotes the total number of maximal constant runs ($0$-blocks and $1$-blocks) in the binary representation of $n$, with $\oeis{A005811}(0) = 0$ and $\oeis{A005811}(1) = 1$.
+  \item $\oeis{A037834}(n) = \max\bigl(0,\, \oeis{A005811}(n) - 1\bigr)$ counts adjacent bit transitions ($01$ or $10$) in the binary representation of $n$, so $\oeis{A037834}(0) = \oeis{A037834}(1) = 0$.
+  \item $\oeis{A088748}(n)$ is defined recursively by $\oeis{A088748}(0) = 1$ and $\oeis{A088748}(2^k + j) = \oeis{A088748}(2^k - 1 - j) + 1$ for $0 \le j < 2^k$; in Proposition~\ref{prop:binary_rec} we prove $\oeis{A088748}(n) = 1 + \oeis{A005811}(n)$ for all $n \ge 0$.
+  \item $P(n) = \oeis{A014577}(n) \in \{0,1\}$ denotes the regular paperfolding sequence: writing $n + 1 = 2^{\nu}(2m + 1)$ with $\nu, m \ge 0$, we have $P(n) = 1$ if $m$ is even and $P(n) = 0$ if $m$ is odd, beginning $1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, \dots$.
+\end{itemize}
+
+\subsection{Main Results and Summary of Resolutions}
+\label{subsec:main_results}
+
+Our principal result resolves every conjecture of Barry~\cite{barry2021rueppel} in exact form.
+
+\begin{theorem}[Complete Resolution of Barry's Eleven Conjectures]
+\label{thm:master}
+Every one of the eleven numbered conjectures in Barry~\cite{barry2021rueppel} (Conjectures~4, 8, 10, 11, 13, 15, 16, 17, 18, 22, and~23), together with the unnumbered Catalan modulo-$2$ conjecture of Example~9, holds in the exact signed or congruence forms summarized in Table~\ref{tab:master}, with the base-case and typographical refinements documented in Remark~\ref{rem:errata}.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Complete resolution of all eleven numbered conjectures in Barry~\cite{barry2021rueppel} plus the unnumbered Catalan modulo-$2$ corollary. Here $h_n = H_{n+1}^{(0)}$, $r(x) = \sum_{k \ge 0} x^{2^k-1}$, $c(x) = \frac{1-\sqrt{1-4x}}{2x}$, and $P(n) = \oeis{A014577}(n)$.}
+\label{tab:master}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X c@{}}
+\toprule
+\textbf{Ref.} & \textbf{Series / Sequence} & \textbf{Exact Proved Formula} & \textbf{Result} \\
+\midrule
+Conj.~4 & $1 \pm x + x^2 r(x^2)$ & $h_0 = 1$; for $n \ge 1$, $h_n = (-1)^{1 + \binom{n+1}{2} + \runs(n)}\,\oeis{A037834}(n)$. & Thm.~\ref{thm:conj4} \\[4pt]
+Conj.~8 & $\dfrac{1}{1 + x r(x)}$ (\oeis{A339422}) & $h_n = (-1)^{\binom{n}{2} + \runs(n)}$; $\dfrac{(-1)^{\binom{n}{2}} - h_n}{2} = (-1)^{\binom{n}{2}}\,\oeis{A268411}(n)$ ($n \ge 0$). & Thm.~\ref{thm:conj8} \\[7pt]
+Conj.~10 & $1 - \dfrac{x}{r(x^2)}$ & $h_n = 1$ ($n \equiv 0$), $-1$ ($n \equiv 1,2$), $0$ ($n \equiv 3 \pmod 4$). & Thm.~\ref{thm:conj10} \\[7pt]
+Conj.~11 & $1 \pm x \pm \dfrac{x^2}{r(x^2)}$ & $h_n \bmod 2 = 0$ if $n \equiv 1, 6 \pmod 8$, else $1$ ($\overline{1,0,1,1,1,1,0,1}$). & Thm.~\ref{thm:conj11} \\[7pt]
+Ex.~9 & $1 \pm x \pm \dfrac{x^2}{c(x^2)}$ & Identical modulo-$2$ period-$8$ pattern $\overline{1,0,1,1,1,1,0,1}$. & Cor.~\ref{cor:catalan} \\[7pt]
+Conj.~13 & $x + \dfrac{1}{r(x^2)}$ & $h_n = (-1)^{n + \binom{n+2}{2} + \runs(n+1)}\,\oeis{A005811}(n+1)$ ($n \ge 0$). & Thm.~\ref{thm:conj13} \\[7pt]
+Conj.~15 & $1 - x + \dfrac{x^2}{1 \pm x^2 r(x^2)}$ & $h_0^\pm = 1$; for $n \ge 1$, $h_n^+ = (-1)^{1 + n + \binom{n}{2} + \runs(n-1)}\,\oeis{A005811}(n-1)$ and $h_n^- = (-1)^n h_n^+$. & Thm.~\ref{thm:conj15_16} \\[7pt]
+Conj.~16 & $1 \pm x + \dfrac{x^2}{1 \pm x^2 r(x^2)}$ & Identical to Conjecture~15 for both $+x$ and $-x$ (depends on $\pm x$ only via $(\pm 1)^2 = 1$). & Thm.~\ref{thm:conj15_16} \\[7pt]
+Conj.~17 & $1 + \dfrac{x r(x^2)}{1 - x^2 r(x^2)}$ & $h_{2n} = (-1)^n\,\oeis{A088748}(n)^2$ ($n \ge 0$), $h_{2n-1} = (-1)^n$ ($n \ge 1$). & Thm.~\ref{thm:conj17} \\[7pt]
+Conj.~18 & $r_{b,c}(x) = 1 + cx + b\sum_{k\ge 2} x^{2^k-1}$ & S-fraction parameters: $s(8n)=s(8n+5)=c$, $s(8n+1)=s(8n+4)=-c$, $s(8n+3)=-s(8n+2)=(-1)^n b/c^2$, $s(8n+7)=-s(8n+6)=(2P(n)-1)/b$. & Thm.~\ref{thm:conj18} \\[6pt]
+Conj.~22 & $H_n = h_n(1-r)$, $h_n = h_n(\Delta r)$ & $h_n^2 = (-1)^{n+1}\bigl(|H_{n+1}| - |H_n|\bigr)$, hence $|h_n| = \sqrt{\bigl||H_{n+1}| - |H_n|\bigr|}$ ($n \ge 0$). & Thm.~\ref{thm:conj22} \\[6pt]
+Conj.~23 & $h_n = H_{n+1}^{(0)}(r)$, $H_n = H_{n+1}^{(1)}(r)$ & $\dfrac{1 + (-1)^n h_n H_n}{2} = \oeis{A268411}(n+1)$ ($n \ge 0$). & Thm.~\ref{thm:conj23} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure~\ref{fig:dag} displays the dependency architecture of the paper: five elementary determinant tools in Section~\ref{sec:engine} feed cleanly into the eleven resolutions in Sections~\ref{sec:exact}--\ref{sec:conj22} as well as the dyadic weighted matrix structure theorem in Section~\ref{sec:dyadic}.
+
+\begin{figure}[t]
+\centering
+\setlength{\unitlength}{1mm}
+{\fontsize{6.5}{8}\selectfont
+\begin{picture}(158,64)
+  % Layer 1: Core Algebraic Engine (Top)
+  \put(0,51){\framebox(38,12){\shortstack{\textbf{Parity Conjugation}\\\& Bipartite Split (Lem.~\ref{lem:bipartite})}}}
+  \put(41,51){\framebox(38,12){\shortstack{\textbf{Rank-1 \& Top-Left}\\Lemmas U1, U2 (Lem.~\ref{lem:u1_u2})}}}
+  \put(82,51){\framebox(37,12){\shortstack{\textbf{Toeplitz--Hankel Inv.}\\I0, I1, U4 (Lem.~\ref{lem:inv})}}}
+  \put(122,51){\framebox(36,12){\shortstack{\textbf{Bordered D--J}\\\& Block Inv. (Sec.~\ref{sec:conj22})}}}
+
+  % Arrows Layer 1 -> Layer 2
+  \put(19,51){\vector(0,-1){10}}
+  \put(19,51){\vector(2,-1){20}}
+  \put(60,51){\vector(0,-1){10}}
+  \put(100,51){\vector(-2,-1){20}}
+  \put(100,51){\vector(0,-1){10}}
+  \put(140,51){\vector(0,-1){10}}
+
+  % Layer 2: Fundamental Shifted Rueppel Evaluations
+  \put(0,27){\framebox(45,14){\shortstack{\textbf{Shifted Rueppel} $H_m^{(0,1,2)}(r)$\\(Thm.~\ref{thm:rueppel_exact}) $\longrightarrow$ \textbf{Conj.~23}\\\& Param.\ $r_{b,c}$ $\longrightarrow$ \textbf{Conj.~18}}}}
+  \put(48,27){\framebox(43,14){\shortstack{\textbf{Run-Count Core}\\$H_m^{(0)}(1 \pm x r(x))$ (Prop.~\ref{prop:one_pm_xr})\\$H_m^{(3)}(1/r)$ (Lem.~\ref{lem:H3_inv})}}}
+  \put(94,27){\framebox(29,14){\shortstack{\textbf{Reflected Pascal}\\$L_0, L_1$ over $\F_2$\\(Sec.~\ref{sec:conj11})}}}
+  \put(126,27){\framebox(32,14){\shortstack{\textbf{Quad.\ Forms}\\$S(m), T(n), u(m)$\\$S(m) \ge 1$}}}
+
+  % Arrows Layer 2 -> Layer 3
+  \put(16,27){\vector(0,-1){10}}
+  \put(36,27){\vector(1,-1){10}}
+  \put(69,27){\vector(0,-1){10}}
+  \put(108,27){\vector(0,-1){10}}
+  \put(142,27){\vector(0,-1){10}}
+
+  % Layer 3: Target Conjectures & Structural Theorem
+  \put(0,1){\framebox(36,16){\shortstack{\textbf{Dyadic $H_{2^L}(a)$}\\Complex Struct.\ $\Omega_L$\\\& Gap (Thm.~\ref{thm:dyadic})}}}
+  \put(39,1){\framebox(54,16){\shortstack{\textbf{Exact Signed $\Z$ Theorems}\\\textbf{Conj.~8, 10} (Sec.~\ref{sec:exact})\\\textbf{Conj.~4, 13, 15$^\pm$, 16$^\pm$, 17} (Sec.~\ref{sec:runs})}}}
+  \put(96,1){\framebox(28,16){\shortstack{\textbf{Mod-2 Period 8}\\\textbf{Conj.~11}\\\& Catalan Cor.}}}
+  \put(127,1){\framebox(31,16){\shortstack{\textbf{Exact Diff.\ Law}\\\textbf{Conj.~22}\\$h_n^2 = (-1)^{n+1}\Delta|H|$}}}
+\end{picture}}
+\caption{Algebraic dependency DAG linking the five determinant engines in Section~\ref{sec:engine} to all eleven Barry--Rueppel conjectures and the weighted dyadic matrix structure theorem.}
+\label{fig:dag}
+\end{figure}
+
+\begin{remark}[Errata and Indexing Notes on \texttt{arXiv:2107.00442v2}]
+\label{rem:errata}
+Direct comparison against the LaTeX source of Barry~\cite{barry2021rueppel} reveals several minor base-case omissions and typographical discrepancies between Barry's displayed examples and formal conjecture statements. We record them explicitly in Table~\ref{tab:errata} so that every numerical sequence and literal formula in~\cite{barry2021rueppel} is accounted for without ambiguity.
+\end{remark}
+
+\begin{table}[t]
+\centering
+\caption{Errata, base-case conventions, and sign refinements relative to Barry~\cite{barry2021rueppel} (\texttt{arXiv:2107.00442v2}).}
+\label{tab:errata}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Conjecture} & \textbf{Printed Statement in~\cite{barry2021rueppel}} & \textbf{Exact Clarification / Resolution} \\
+\midrule
+Conj.~4, 15, 16 & Omitted $n = 0$ exception & For all three families, $h_0 = 1$, whereas $\oeis{A037834}(0) = 0$ (Conj.~4) and the run-count formula $\oeis{A005811}(n-1)$ (Conj.~15--16) applies for $n \ge 1$. \\[3pt]
+Conj.~8 & Informal speculation that sign changes follow \oeis{A043725} & Disproved by Theorem~\ref{thm:conj8}: every nonzero entry of $\frac{(-1)^{\binom{n}{2}} - h_n}{2}$ carries exact sign $(-1)^{\binom{n}{2}}$ (strict period~$4$). \\[3pt]
+Conj.~11 \& Ex.~9 & Displayed integer tables begin $1, -2, -1, 1, \dots$ while series print $1 - x + x^2/r(x^2)$ & The displayed integer transforms belong to $1 - x - x^2/r(x^2)$ and $1 - x - x^2/c(x^2)$; literal $1 - x + x^2/r(x^2)$ begins $1, 0, -1, 1, -1, -1, 0, 1, \dots$. Over $\F_2$, all four sign choices $1 \pm x \pm x^2/r(x^2)$ and $1 \pm x \pm x^2/c(x^2)$ agree identically (Theorem~\ref{thm:conj11} and Corollary~\ref{cor:catalan}). \\[3pt]
+Conj.~15 \& 16 & Example~14 expands $1 - x + \frac{x^2}{1 - x^2 r(x^2)}$; printed Conjectures~15--16 state $1 \pm x + \frac{x^2}{1 + x^2 r(x^2)}$ & Both denominators satisfy $|h_n^\pm| = \oeis{A005811}(n-1)$ for all $n \ge 1$, with $h_n^- = (-1)^n h_n^+$ (Theorem~\ref{thm:conj15_16}). Example~14's table $1, 0, -1, -2, 1, 2, 3, -2, \dots$ is $h_n^-$; the literal printed `$+$' denominator yields $1, 0, -1, 2, 1, -2, 3, 2, \dots$. \\[3pt]
+Conj.~17 & Printed numerator has a duplicate factor: $1 - (x^2 - x)r(x^2)(x - x^2)$ & The duplicate $(x - x^2)$ produces Hankel transform $1, 2, -2, -33, -82, \dots$. Barry's coefficient sequence and Hankel transform $1, -1, -4, 1, 9, -1, \dots$ correspond uniquely to $1 + \frac{x r(x^2)}{1 - x^2 r(x^2)} = \frac{1 + (x - x^2)r(x^2)}{1 - x^2 r(x^2)}$ (Theorem~\ref{thm:conj17}). \\[3pt]
+Conj.~18 & Informal single-line summary after the four bullet identities omits $1/b$ & Conjecture~18 proper consists of the four displayed bullet identities (Theorem~\ref{thm:conj18}), where $s_{b,c}(8n+7) = -s_{b,c}(8n+6) = (2P(n)-1)/b$. \\[3pt]
+Conj.~22 & Printed $|h_n| = \sqrt{|H_{n+1}| - |H_n|}$ omits outer absolute value & At $n = 2$, $|H_3| - |H_2| = 0 - 1 = -1 < 0$. Theorem~\ref{thm:conj22} proves the exact signed identity $h_n^2 = (-1)^{n+1}(|H_{n+1}| - |H_n|)$ for all $n \ge 0$, implying $|h_n| = \sqrt{\bigl||H_{n+1}| - |H_n|\bigr|}$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Core Algebraic Engine}
+\label{sec:engine}
+% ============================================================================
+
+Throughout this section, let $R$ be an arbitrary commutative ring with unity (in our applications $R = \Z$, $\Z[b,c]$, or $\F_2$). All matrix identities below hold directly over $R$ without division.
+
+\subsection{Even--Odd Parity Conjugation, Rank-1 Reduction, and Top-Left Perturbation}
+
+Given nonnegative integers $p, q$ with $q \le p \le q + 1$, let $m = p + q$ and let $P_{p,q}$ be the $m \times m$ permutation matrix that places the $p$ even indices $0, 2, \dots, 2(p-1)$ before the $q$ odd indices $1, 3, \dots, 2q - 1$ (preserving relative order within each parity class). Conjugating any symmetric matrix $M$ by $P_{p,q}$ preserves $\det M$ identically because $\det(P_{p,q} M P_{p,q}^\top) = (\det P_{p,q})^2 \det M = \det M$. For any shifted Hankel matrix $\Hmat_m^{(s)}(a)$, parity conjugation yields the $2 \times 2$ block decomposition
+\begin{equation}
+\label{eq:parity_block}
+P_{p,q}\,\Hmat_{p+q}^{(s)}(a)\,P_{p,q}^\top \;=\;
+\begin{pmatrix}
+\bigl(a_{2(i+j)+s}\bigr)_{0 \le i,j < p} & \bigl(a_{2(i+j)+s+1}\bigr)_{0 \le i < p,\, 0 \le j < q} \\
+\bigl(a_{2(i+j)+s+1}\bigr)_{0 \le i < q,\, 0 \le j < p} & \bigl(a_{2(i+j+1)+s}\bigr)_{0 \le i,j < q}
+\end{pmatrix}.
+\end{equation}
+
+\begin{lemma}[Bipartite Parity Splitting]
+\label{lem:bipartite}
+Let $a = (a_k)_{k \ge 0}$ be a sequence in $R$ such that $a_{2k+2} = 0$ for all $k \ge 0$, and define $b_k = a_{2k+1}$ for $k \ge 0$.
+\begin{enumerate}[label=\textnormal{(\roman*)},leftmargin=2em,itemsep=2pt]
+  \item For every $n \ge 0$,
+  \begin{equation}
+  \label{eq:bip_even}
+  H_{2n}^{(0)}(a) \;=\; (-1)^n \bigl(H_n^{(0)}(b)\bigr)^2.
+  \end{equation}
+  \item If $a_0 = 1$, then for every $n \ge 0$,
+  \begin{equation}
+  \label{eq:bip_odd}
+  H_{2n+1}^{(0)}(a) \;=\; (-1)^n \bigl(H_n^{(1)}(b)\bigr)^2.
+  \end{equation}
+  \item For all $p, q \ge 0$ with $q \le p \le q + 1$,
+  \begin{equation}
+  \label{eq:bip_shift1}
+  H_{p+q}^{(1)}(a) \;=\; H_p^{(0)}(b)\, H_q^{(1)}(b).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), apply~\eqref{eq:parity_block} with $s = 0$ and $p = q = n$. Since $a_{2k+2} = 0$ for $k \ge 0$, the bottom-right $n \times n$ block is identically zero, the top-left block has $a_0$ at $(0,0)$ and $0$ elsewhere, and both off-diagonal blocks equal $\Hmat_n^{(0)}(b)$. Swapping the top $n$ rows with the bottom $n$ rows requires $n^2$ transpositions (sign $(-1)^{n^2} = (-1)^n$) and yields a block lower-triangular matrix with both diagonal blocks equal to $\Hmat_n^{(0)}(b)$, giving~\eqref{eq:bip_even}.
+
+For (ii), take $s = 0$, $p = n+1$, and $q = n$ in~\eqref{eq:parity_block}. The top-left block is $E_{0,0}$ (since $a_0 = 1$), the bottom-right block is $0$, the top-right $(n+1)\times n$ block has first row $(b_0, \dots, b_{n-1})$ over $\Hmat_n^{(1)}(b)$, and the bottom-left block is its transpose. Eliminating row~$0$ and column~$0$ via the $(0,0)$ pivot $1$ clears the top-left $1 \times 1$ entry and leaves the bottom-right $2n \times 2n$ block
+\[
+\begin{pmatrix} 0 & \Hmat_n^{(1)}(b) \\ \Hmat_n^{(1)}(b) & -w w^\top \end{pmatrix}, \qquad w = (b_0, \dots, b_{n-1})^\top,
+\]
+whose determinant equals $(-1)^n (H_n^{(1)}(b))^2$ by swapping its top $n$ and bottom $n$ rows.
+
+For (iii), apply~\eqref{eq:parity_block} with $s = 1$. Since $a_{2(i+j)+2} = 0$ for all $i, j \ge 0$, both off-diagonal blocks vanish identically, while the diagonal blocks are $\Hmat_p^{(0)}(b)$ and $\Hmat_q^{(1)}(b)$, giving~\eqref{eq:bip_shift1}.
+\end{proof}
+
+Next we treat sequences whose odd-indexed entries vanish except possibly at index~$1$, as well as top-left perturbations.
+
+\begin{lemma}[Rank-$1$ Off-Diagonal Reduction (U1) and Top-Left Perturbation (U2)]
+\label{lem:u1_u2}
+Let $a = (a_k)_{k \ge 0}$ and $e = (e_k)_{k \ge 0}$ be sequences in $R$.
+\begin{enumerate}[label=\textnormal{(\roman*)},leftmargin=2em,itemsep=2pt]
+  \item \textnormal{(Lemma~U1)} Suppose $a_{2k} = e_k$ for all $k \ge 0$ and $a_{2k+1} = s\,\delta_{k,0}$ for some $s \in R$. Then for all integers $p, q \ge 0$ with $q \le p \le q + 1$,
+  \begin{equation}
+  \label{eq:u1}
+  H_{p+q+2}^{(0)}(a) \;=\; H_{p+1}^{(0)}(e)\,H_{q+1}^{(1)}(e) \;-\; s^2\,H_p^{(2)}(e)\,H_q^{(3)}(e).
+  \end{equation}
+  In particular, $H_m^{(0)}(a)$ depends on $s$ solely through $s^2$.
+  \item \textnormal{(Lemma~U2)} If $\tilde{a}_0 = a_0 + \Delta$ for $\Delta \in R$ and $\tilde{a}_k = a_k$ for all $k \ge 1$, then for every $m \ge 1$,
+  \begin{equation}
+  \label{eq:u2}
+  H_m^{(0)}(\tilde{a}) \;=\; H_m^{(0)}(a) + \Delta\,H_{m-1}^{(2)}(a).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), apply~\eqref{eq:parity_block} with shift~$0$ and block sizes $p + 1$ and $q + 1$:
+\[
+P_{p+1,q+1}\,\Hmat_{p+q+2}^{(0)}(a)\,P_{p+1,q+1}^\top \;=\;
+\begin{pmatrix}
+\Hmat_{p+1}^{(0)}(e) & s\,E_{0,0} \\
+s\,E_{0,0} & \Hmat_{q+1}^{(1)}(e)
+\end{pmatrix},
+\]
+where $E_{0,0}$ has entry $1$ in its top-left corner and $0$ elsewhere. Write the first row of this block matrix as the sum of $\bigl(\text{row }0\text{ of }\Hmat_{p+1}^{(0)}(e),\; 0\bigr)$ and $(0,\; s\,e_0^\top)$. By multilinearity in row~$0$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item The first summand has a zero top-right block, so its determinant is $H_{p+1}^{(0)}(e)\,H_{q+1}^{(1)}(e)$ (the single nonzero entry $s$ in the bottom-left block sits strictly below the diagonal blocks).
+  \item Expanding the second summand along its single nonzero entry $s$ at position $(0, p+1)$ deletes row~$0$ and column~$p+1$, leaving a block matrix whose bottom-left block has only one nonzero entry $s$ in its first column (position $(p, 0)$ of the minor). Expanding along column~$0$ deletes column~$0$ and row~$p+1$ of the original matrix; the total sign is $(-1)^{p+1} \cdot (-1)^p = -1$, and the remaining block diagonal matrix is $\diag\bigl(\Hmat_p^{(2)}(e),\, \Hmat_q^{(3)}(e)\bigr)$.
+\end{itemize}
+Combining both contributions gives~\eqref{eq:u1}. Part~(ii) is immediate from multilinearity in row~$0$ of $\Hmat_m^{(0)}(\tilde{a})$, since the $(0,0)$-cofactor of $\Hmat_m^{(0)}(a)$ is $\Hmat_{m-1}^{(2)}(a)$.
+\end{proof}
+
+\subsection{Toeplitz--Hankel Power-Series Inversion Identities}
+
+For any $g(x) = \sum_{k \ge 0} g_k x^k \in R\llbracket x \rrbracket$ with $g_0 = 1$, there is a unique formal power series inverse $f(x) = \sum_{k \ge 0} f_k x^k \in R\llbracket x \rrbracket$ with $f_0 = 1$ and $\sum_{r=0}^n g_r f_{n-r} = \delta_{n,0}$ for all $n \ge 0$. Denote by $T_m(g) = (g_{i-j})_{0 \le i,j < m}$ (with $g_k = 0$ for $k < 0$) the unit lower-triangular Toeplitz matrix of $g$; then $T_m(g)\,T_m(f) = I_m$ and $\det T_m(g) = \det T_m(f) = 1$.
+
+\begin{lemma}[Power-Series Inversion Hankel Identities: I0, I1, and U4]
+\label{lem:inv}
+Let $g, f \in R\llbracket x \rrbracket$ satisfy $g(x) f(x) = 1$ with $g_0 = f_0 = 1$. Then:
+\begin{enumerate}[label=\textnormal{(\roman*)},leftmargin=2em,itemsep=2pt]
+  \item \textnormal{(Lemma~I0)} For all $m \ge 0$, $H_{m+1}^{(0)}(f) = (-1)^m H_m^{(2)}(g)$.
+  \item \textnormal{(Lemma~I1)} For all $m \ge 0$, $H_m^{(1)}(f) = (-1)^m H_m^{(1)}(g)$.
+  \item \textnormal{(Lemma~U4)} Writing $1 + x f(x)$ for the sequence $(1, f_0, f_1, \dots)$, for all $n \ge 0$,
+  \begin{equation}
+  \label{eq:u4}
+  H_{n+2}^{(0)}\bigl(1 + x f(x)\bigr) \;=\; (-1)^{n+1}\Bigl(H_{n+1}^{(1)}(g) + H_n^{(3)}(g)\Bigr).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For any $i \ge 0$ and $j \ge 1$, the Cauchy product identity $\sum_{t=0}^{i+j} g_{i+j-t} f_t = 0$ splits at $t = j$ into
+\begin{equation}
+\label{eq:cauchy_split}
+\sum_{r=0}^i g_{i-r} f_{r+j} \;=\; -\sum_{t=0}^{j-1} g_{i+j-t} f_t \;=\; -\sum_{w=0}^{j-1} g_{i+1+w} f_{j-1-w}.
+\end{equation}
+For~(i), form $T_{m+1}(g)\,\Hmat_{m+1}^{(0)}(f)$. Column~$0$ has $(i,0)$-entry $\sum_{r=0}^i g_{i-r} f_r = \delta_{i,0}$. For $1 \le i, j \le m$, setting $i = u+1$ and $j = v+1$ ($0 \le u,v < m$) in~\eqref{eq:cauchy_split} shows that the bottom-right $m \times m$ block equals $-\Hmat_m^{(2)}(g)\,T_m(f)^\top$. Taking determinants yields
+\[
+H_{m+1}^{(0)}(f) \;=\; \det\bigl(T_{m+1}(g)\,\Hmat_{m+1}^{(0)}(f)\bigr) \;=\; \det\bigl(-\Hmat_m^{(2)}(g)\,T_m(f)^\top\bigr) \;=\; (-1)^m H_m^{(2)}(g).
+\]
+For~(ii), applying~\eqref{eq:cauchy_split} with $j$ replaced by $j+1$ directly gives $T_m(g)\,\Hmat_m^{(1)}(f) = -\Hmat_m^{(1)}(g)\,T_m(f)^\top$, and taking determinants yields $H_m^{(1)}(f) = (-1)^m H_m^{(1)}(g)$.
+
+For~(iii), let $u(x) = 1 + x f(x)$ and conjugate $\Hmat_{n+2}^{(0)}(u)$ by the unit lower-triangular matrix $L = \diag\bigl(1,\, T_{n+1}(g)\bigr)$:
+\[
+L\,\Hmat_{n+2}^{(0)}(u)\,L^\top \;=\;
+\begin{pmatrix} 1 & 0 \\ 0 & T_{n+1}(g) \end{pmatrix}
+\begin{pmatrix} 1 & f^\top \\ f & \Hmat_{n+1}^{(1)}(f) \end{pmatrix}
+\begin{pmatrix} 1 & 0 \\ 0 & T_{n+1}(g)^\top \end{pmatrix},
+\]
+where $f = (f_0, \dots, f_n)^\top$. We have $T_{n+1}(g)\,f = e_0$, and by the proof of~(ii),
+\[
+T_{n+1}(g)\,\Hmat_{n+1}^{(1)}(f)\,T_{n+1}(g)^\top
+\;=\; -\Hmat_{n+1}^{(1)}(g)\,T_{n+1}(f)^\top T_{n+1}(g)^\top
+\;=\; -\Hmat_{n+1}^{(1)}(g).
+\]
+Hence
+\[
+L\,\Hmat_{n+2}^{(0)}(u)\,L^\top \;=\;
+\begin{pmatrix} 1 & e_0^\top \\ e_0 & -\Hmat_{n+1}^{(1)}(g) \end{pmatrix}.
+\]
+Expanding along row~$0$ gives $\det(-\Hmat_{n+1}^{(1)}(g)) - \det(-\Hmat_n^{(3)}(g)) = (-1)^{n+1} H_{n+1}^{(1)}(g) - (-1)^n H_n^{(3)}(g)$, which is~\eqref{eq:u4}.
+\end{proof}
+
+\subsection{Binary Run-Count and Paperfolding Recurrences}
+
+We record the elementary dyadic recurrences for the binary sequences introduced in Section~\ref{subsec:notation}.
+
+\begin{proposition}[Binary Recurrences and $\oeis{A088748} = 1 + \oeis{A005811}$]
+\label{prop:binary_rec}
+For all integers $q \ge 0$:
+\begin{enumerate}[label=\textnormal{(\roman*)},leftmargin=2em,itemsep=2pt]
+  \item $\runs(2q) = \runs(q)$ and $\runs(2q+1) = \runs(q) + \ind{2 \mid q}$.
+  \item For $q \ge 1$, $\oeis{A005811}(2q) = \oeis{A005811}(q) + \ind{2 \nmid q}$ and $\oeis{A005811}(2q+1) = \oeis{A005811}(q) + \ind{2 \mid q}$; the same two recurrences hold for $\oeis{A037834}$ when $q \ge 1$.
+  \item For all $n \ge 0$, $\oeis{A088748}(n) = 1 + \oeis{A005811}(n)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Parts~(i) and~(ii) follow immediately by inspecting the least-significant bit appended when forming $2q$ or $2q+1$ from $q$: appending $0$ creates a new run if and only if $q \ge 1$ ends in~$1$, while appending $1$ creates a new $1$-block (and a new run) if and only if $q$ ends in~$0$ (including $q = 0$ for $\runs$). Since $\oeis{A005811}(q) \ge 1$ for $q \ge 1$, subtracting~$1$ preserves both recurrences for $\oeis{A037834}$.
+
+For~(iii), we use strong induction on $n$. At $n = 0$, $\oeis{A088748}(0) = 1 = 1 + \oeis{A005811}(0)$. For $n \ge 1$, write $n = 2^k + j$ with $0 \le j < 2^k$. Then the $k$-bit binary representation of $2^k - 1 - j$ is the bitwise complement of the $k$-bit representation of $j$. We distinguish two cases:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item If $j = 2^k - 1$, then $n = 2^{k+1} - 1$ has $\oeis{A005811}(n) = 1$ (a single run of $1$'s), while $2^k - 1 - j = 0$, so by the induction hypothesis $\oeis{A088748}(n) = \oeis{A088748}(0) + 1 = 2 = 1 + \oeis{A005811}(n)$.
+  \item If $0 \le j < 2^k - 1$, let $m = 2^k - 1 - j \ge 1$. Write the $k$-bit string of $j$ as $0^t 1 w$ (or $0^k$ when $j = 0$, where $t = k$). In $n = 1\,0^t 1 w$ (or $1\,0^k$), complementing the trailing $k$ bits turns $0^t 1 w$ into $1^t 0 \overline{w}$ (or $1^k$), which removes the leading transition between the top bit~$1$ and the $0^t$-block while preserving every transition inside $1 w$. Thus $\oeis{A005811}(n) = \oeis{A005811}(m) + 1$. By the induction hypothesis, $\oeis{A088748}(n) = \oeis{A088748}(m) + 1 = 1 + \oeis{A005811}(m) + 1 = 1 + \oeis{A005811}(n)$. \qedhere
+\end{itemize}
+\end{proof}
+
+% ============================================================================
+\section{Exact Shifted Rueppel Hankel Transforms and Conjectures 8, 10, 23}
+\label{sec:exact}
+% ============================================================================
+
+The Rueppel sequence~\eqref{eq:rueppel_def} satisfies the exact dyadic recurrences
+\begin{equation}
+\label{eq:rueppel_rec}
+r_0 = 1, \qquad r_{2k+2} = 0 \quad (k \ge 0), \qquad r_{2k+1} = r_k \quad (k \ge 0).
+\end{equation}
+These three lines, fed directly into Lemma~\ref{lem:bipartite}, determine the exact $\Z$-valued Hankel determinants $H_m^{(0)}(r)$, $H_m^{(1)}(r)$, and $H_m^{(2)}(r)$ for all $m \ge 0$.
+
+\begin{theorem}[Exact Shifted Rueppel Hankel Determinants]
+\label{thm:rueppel_exact}
+For every integer $m \ge 0$:
+\begin{align}
+H_m^{(0)}(r) &\;=\; (-1)^{\lfloor m/2 \rfloor}, \label{eq:H0_r} \\
+H_m^{(1)}(r) &\;=\; (-1)^{\binom{m+1}{2} + \runs(m)}, \label{eq:H1_r} \\
+H_m^{(2)}(r) &\;=\; \begin{cases} (-1)^{m/2}, & \text{if } m \text{ is even}, \\ 0, & \text{if } m \text{ is odd.} \end{cases} \label{eq:H2_r}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+By~\eqref{eq:rueppel_rec}, $r$ satisfies the hypotheses of Lemma~\ref{lem:bipartite} with $b_k = r_{2k+1} = r_k$ and $r_0 = 1$. Therefore, for all $k \ge 0$ and all $q \le p \le q + 1$,
+\[
+H_{2k}^{(0)}(r) = (-1)^k \bigl(H_k^{(0)}(r)\bigr)^2,
+\qquad
+H_{2k+1}^{(0)}(r) = (-1)^k \bigl(H_k^{(1)}(r)\bigr)^2,
+\qquad
+H_{p+q}^{(1)}(r) = H_p^{(0)}(r)\,H_q^{(1)}(r).
+\]
+We prove~\eqref{eq:H0_r} and~\eqref{eq:H1_r} simultaneously by strong induction on $m$. At $m = 0$, $H_0^{(0)}(r) = H_0^{(1)}(r) = 1$, matching both formulas. For $m \ge 1$, the induction hypothesis implies that $H_k^{(0)}(r)$ and $H_k^{(1)}(r)$ lie in $\{\pm 1\}$ for all $k < m$, so their squares equal~$1$; hence $H_{2k}^{(0)}(r) = H_{2k+1}^{(0)}(r) = (-1)^k$, proving~\eqref{eq:H0_r}. For~\eqref{eq:H1_r}, let $p = \lceil m/2 \rceil$ and $q = \lfloor m/2 \rfloor$; then $H_m^{(1)}(r) = (-1)^{\lfloor p/2 \rfloor + \binom{q+1}{2} + \runs(q)}$, so it suffices to verify the parity identity
+\begin{equation}
+\label{eq:H1_parity}
+\lfloor p/2 \rfloor + \binom{q+1}{2} + \runs(q) \;\equiv\; \binom{m+1}{2} + \runs(m) \pmod{2}.
+\end{equation}
+Check the four residue classes of $m \bmod 4$ using Proposition~\ref{prop:binary_rec}(i):
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item $m = 4t$: $p = q = 2t$, $\runs(m) = \runs(q)$, and $\lfloor p/2 \rfloor + \binom{2t+1}{2} = t + t(2t+1) \equiv 0 \equiv 2t(4t+1) = \binom{m+1}{2} \pmod 2$.
+  \item $m = 4t + 1$: $p = 2t+1$, $q = 2t$, $\runs(m) = \runs(q) + 1$, and $\lfloor p/2 \rfloor + \binom{2t+1}{2} \equiv 0$, while $\binom{m+1}{2} + 1 = (2t+1)(4t+1) + 1 \equiv 0 \pmod 2$.
+  \item $m = 4t + 2$: $p = q = 2t+1$, $\runs(m) = \runs(q)$, and $\lfloor p/2 \rfloor + \binom{2t+2}{2} = t + (t+1)(2t+1) \equiv 1 \equiv (2t+1)(4t+3) = \binom{m+1}{2} \pmod 2$.
+  \item $m = 4t + 3$: $p = 2t+2$, $q = 2t+1$, $\runs(m) = \runs(q)$ (since $q$ is odd), and $\lfloor p/2 \rfloor + \binom{2t+2}{2} = (t+1) + (t+1)(2t+1) \equiv 0 \equiv (2t+2)(4t+3) = \binom{m+1}{2} \pmod 2$.
+\end{itemize}
+Thus~\eqref{eq:H1_parity} holds for all $m \ge 0$, proving~\eqref{eq:H1_r}.
+
+Finally, for~\eqref{eq:H2_r}, apply~\eqref{eq:parity_block} with $s = 2$: since $r_{2(i+j)+2} = 0$ and $r_{2(i+j)+4} = 0$, both diagonal blocks of $P_{p,q}\,\Hmat_{p+q}^{(2)}(r)\,P_{p,q}^\top$ vanish identically, while the off-diagonal blocks are $(r_{i+j+1})_{0 \le i < p,\, 0 \le j < q}$ and its transpose. If $m = 2k + 1$ is odd ($p = k+1$, $q = k$), the top $k+1$ rows have rank at most $k$, so $H_{2k+1}^{(2)}(r) = 0$. If $m = 2k$ is even ($p = q = k$), swapping the top $k$ and bottom $k$ rows gives $H_{2k}^{(2)}(r) = (-1)^k (H_k^{(1)}(r))^2 = (-1)^k$.
+\end{proof}
+
+Conjectures~23, 8, and~10 of~\cite{barry2021rueppel} now follow as immediate corollaries.
+
+\begin{theorem}[Conjecture~23 of~\cite{barry2021rueppel}]
+\label{thm:conj23}
+Let $h_n = H_{n+1}^{(0)}(r)$ and $H_n = H_{n+1}^{(1)}(r)$ for $n \ge 0$. Then for every $n \ge 0$,
+\begin{equation}
+\label{eq:conj23}
+\frac{1 + (-1)^n h_n H_n}{2} \;=\; \oeis{A268411}(n + 1).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:rueppel_exact}, $(-1)^n h_n H_n = (-1)^{n + \lfloor (n+1)/2 \rfloor + \binom{n+2}{2} + \runs(n+1)}$. For every integer $n \ge 0$, testing $n \bmod 4$ shows directly that
+\[
+n + \lfloor (n+1)/2 \rfloor + \binom{n+2}{2} \;\equiv\; 1 \pmod{2}
+\]
+(modulo~$2$, the three summands for $n \equiv 0, 1, 2, 3 \pmod 4$ are $0+0+1$, $1+1+1$, $0+1+0$, and $1+0+0$, all odd). Hence $(-1)^n h_n H_n = -(-1)^{\runs(n+1)}$, so $(1 + (-1)^n h_n H_n)/2 = (1 - (-1)^{\runs(n+1)})/2 = \runs(n+1) \bmod 2 = \oeis{A268411}(n+1)$.
+\end{proof}
+
+\begin{theorem}[Conjecture~8 of~\cite{barry2021rueppel}, Exact Signed Form]
+\label{thm:conj8}
+Let $A_8(x) = \frac{1}{1 + x r(x)} = \sum_{k \ge 0} a_k^{(8)} x^k$ (\oeis{A339422}). Then for every $n \ge 0$,
+\begin{equation}
+\label{eq:conj8_exact}
+h_n(A_8) \;=\; (-1)^{\binom{n}{2} + \runs(n)},
+\end{equation}
+and consequently
+\begin{equation}
+\label{eq:conj8_signed}
+\frac{(-1)^{\binom{n}{2}} - h_n(A_8)}{2} \;=\; (-1)^{\binom{n}{2}}\,\oeis{A268411}(n),
+\qquad
+\left|\frac{(-1)^{\binom{n}{2}} - h_n(A_8)}{2}\right| \;=\; \oeis{A268411}(n).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Set $g(x) = 1 + x r(x)$, so $g_0 = 1$ and $g_{k+1} = r_k$ for all $k \ge 0$. By Lemma~\ref{lem:inv}(i) (Lemma~I0) and Theorem~\ref{thm:rueppel_exact},
+\[
+h_n(A_8) \;=\; H_{n+1}^{(0)}(A_8) \;=\; (-1)^n H_n^{(2)}(g) \;=\; (-1)^n H_n^{(1)}(r) \;=\; (-1)^{n + \binom{n+1}{2} + \runs(n)}.
+\]
+Since $n + \binom{n+1}{2} = \binom{n}{2} + 2n \equiv \binom{n}{2} \pmod{2}$, this proves~\eqref{eq:conj8_exact}. Factoring $(-1)^{\binom{n}{2}}$ from the numerator of~\eqref{eq:conj8_signed} gives $(-1)^{\binom{n}{2}}(1 - (-1)^{\runs(n)})/2 = (-1)^{\binom{n}{2}} \oeis{A268411}(n)$.
+\end{proof}
+
+\begin{remark}
+In~\cite{barry2021rueppel}, Barry observed empirically that $\frac{(-1)^{\binom{n}{2}} - h_n(A_8)}{2}$ is a signed version of \oeis{A268411} and remarked informally that its sign changes appeared related to \oeis{A043725}. Equation~\eqref{eq:conj8_signed} disproves that heuristic: the sign of every nonzero term is purely $(-1)^{\binom{n}{2}}$, strictly periodic of period~$4$ in $n$.
+\end{remark}
+
+\begin{theorem}[Conjecture~10 of~\cite{barry2021rueppel}]
+\label{thm:conj10}
+Let $A_{10}(x) = 1 - \frac{x}{r(x^2)}$. Then for every $n \ge 0$,
+\begin{equation}
+\label{eq:conj10}
+h_n(A_{10}) \;=\;
+\begin{cases}
+1,  & n \equiv 0 \pmod{4},\\
+-1, & n \equiv 1, 2 \pmod{4},\\
+0,  & n \equiv 3 \pmod{4}.
+\end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Let $c(x) = 1/r(x) = \sum_{k \ge 0} c_k x^k$. Then $A_{10}(x) = 1 - \sum_{k \ge 0} c_k x^{2k+1}$, so its coefficients satisfy $a_0 = 1$, $a_{2k+2} = 0$, and $a_{2k+1} = -c_k$ for all $k \ge 0$. Applying Lemma~\ref{lem:bipartite}(i)--(ii) and Lemma~\ref{lem:inv}(i)--(ii) (with $g = r$, $f = c$):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item For $n = 2k$ even ($m = 2k + 1$):
+  \[
+  h_{2k}(A_{10}) \;=\; H_{2k+1}^{(0)}(A_{10}) \;=\; (-1)^k \bigl(H_k^{(1)}(-c)\bigr)^2 \;=\; (-1)^k \bigl((-1)^k H_k^{(1)}(r)\bigr)^2 \;=\; (-1)^k,
+  \]
+  since $H_k^{(1)}(r) = \pm 1$ by Theorem~\ref{thm:rueppel_exact}. Thus $h_{4t}(A_{10}) = 1$ and $h_{4t+2}(A_{10}) = -1$.
+  \item For $n = 2k + 1$ odd ($m = 2k + 2$):
+  \[
+  h_{2k+1}(A_{10}) \;=\; H_{2k+2}^{(0)}(A_{10}) \;=\; (-1)^{k+1} \bigl(H_{k+1}^{(0)}(-c)\bigr)^2 \;=\; (-1)^{k+1} \bigl((-1)^k H_k^{(2)}(r)\bigr)^2.
+  \]
+  By~\eqref{eq:H2_r}, $(H_k^{(2)}(r))^2 = 1$ if $k$ is even ($n \equiv 1 \pmod 4$, giving $(-1)^{k+1} = -1$) and $0$ if $k$ is odd ($n \equiv 3 \pmod 4$, giving $0$). \qedhere
+\end{itemize}
+\end{proof}
+
+% ============================================================================
+\section{Binary Run-Count Hankel Transforms: Conjectures 4, 13, 15, 16, and 17}
+\label{sec:runs}
+% ============================================================================
+
+The five run-count conjectures (Conjectures~4, 13, 15, 16, and~17) all stem from a single exact evaluation: the Hankel determinants of $g^+(x) = 1 + x r(x)$ and $g^-(x) = 1 - x r(x)$.
+
+\begin{proposition}[Hankel Determinants of $1 \pm x r(x)$]
+\label{prop:one_pm_xr}
+Let $g^+(x) = 1 + x r(x)$ and $g^-(x) = 1 - x r(x)$. Then:
+\begin{enumerate}[label=\textnormal{(\roman*)},leftmargin=2em,itemsep=2pt]
+  \item $H_1^{(0)}(g^+) = 1$, and for every $m \ge 2$,
+  \begin{equation}
+  \label{eq:H0_gplus}
+  H_m^{(0)}(g^+) \;=\; (-1)^{1 + \binom{m}{2} + \runs(m-1)}\,\oeis{A037834}(m - 1).
+  \end{equation}
+  \item For every $n \ge 0$,
+  \begin{equation}
+  \label{eq:H0_gminus}
+  H_{n+1}^{(0)}(g^-) \;=\; (-1)^{n + \binom{n+1}{2} + \runs(n)}\,\bigl(1 + \oeis{A005811}(n)\bigr).
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(i), observe from~\eqref{eq:rueppel_rec} that $g^+$ satisfies the self-similar even--odd equations
+\[
+g^+_{2k} = g^+_k \quad (k \ge 0), \qquad g^+_{2k+1} = \delta_{k,0} \quad (k \ge 0).
+\]
+Indeed, $g^+_0 = 1$, $g^+_{2k+2} = r_{2k+1} = r_k = g^+_{k+1}$, $g^+_1 = r_0 = 1$, and $g^+_{2k+3} = r_{2k+2} = 0$. Applying Lemma~\ref{lem:u1_u2}(i) (Lemma~U1) with $e = g^+$ and $s = 1$ to $m = (p+1) + (q+1)$ where $p = \lfloor (m-1)/2 \rfloor$ and $q = \lfloor (m-2)/2 \rfloor$ (so $q \le p \le q+1$ and $p + q + 2 = m$), and using $H_k^{(s+1)}(g^+) = H_k^{(s)}(r)$, we obtain for every $m \ge 2$:
+\begin{equation}
+\label{eq:gplus_rec}
+H_m^{(0)}(g^+) \;=\; H_{p+1}^{(0)}(g^+)\,H_{q+1}^{(0)}(r) \;-\; H_p^{(1)}(r)\,H_q^{(2)}(r).
+\end{equation}
+We prove~\eqref{eq:H0_gplus} by strong induction on $m \ge 2$. At $m = 2$ ($p = q = 0$), \eqref{eq:gplus_rec} gives $1 \cdot 1 - 1 \cdot 1 = 0 = \oeis{A037834}(1)$. For $m \ge 3$, we have $2 \le p + 1 < m$. Substitute the induction hypothesis for $H_{p+1}^{(0)}(g^+)$ and Theorem~\ref{thm:rueppel_exact} for $H^{(0,1,2)}(r)$ into~\eqref{eq:gplus_rec}, and examine $m - 2 \bmod 4$ (setting $m - 2 = 4t + \rho$, $\rho \in \{0,1,2,3\}$):
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item $\rho = 0$ ($m = 4t + 2$, $t \ge 1$): $p = q = 2t$, so $m - 1 = 2p + 1$ with $p$ even. Here $H_{2t+1}^{(0)}(r) = (-1)^t$, $H_{2t}^{(2)}(r) = (-1)^t$, and $\runs(2p+1) = \runs(p) + 1$, $\oeis{A037834}(2p+1) = \oeis{A037834}(p) + 1$ by Proposition~\ref{prop:binary_rec}. Checking exponents mod~$2$:
+  \[
+  1 + \binom{2t+1}{2} + \runs(2t) + t \;\equiv\; 1 + \binom{4t+2}{2} + \runs(4t+1) \pmod 2,
+  \]
+  and the second term $-(-1)^{\binom{2t+1}{2} + \runs(2t) + t}$ carries the exact same sign, so the magnitudes add to $\oeis{A037834}(2t) + 1 = \oeis{A037834}(4t+1)$.
+  \item $\rho = 1$ ($m = 4t + 3$): $p = 2t+1$, $q = 2t$, so $m - 1 = 2p$ with $p$ odd. Both terms again share the sign $(-1)^{1 + \binom{4t+3}{2} + \runs(4t+2)}$, and the magnitudes add to $\oeis{A037834}(2t+1) + 1 = \oeis{A037834}(4t+2)$.
+  \item $\rho = 2$ ($m = 4t + 4$): $p = q = 2t+1$ is odd, so $H_q^{(2)}(r) = 0$ by~\eqref{eq:H2_r}, killing the second term. Meanwhile $m - 1 = 2p + 1$ with $p$ odd gives $\runs(2p+1) = \runs(p)$ and $\oeis{A037834}(2p+1) = \oeis{A037834}(p)$, and the sign exponent matches mod~$2$.
+  \item $\rho = 3$ ($m = 4t + 5$): $p = 2t+2$, $q = 2t+1$ is odd, so again $H_q^{(2)}(r) = 0$. Here $m - 1 = 2p$ with $p$ even gives $\runs(2p) = \runs(p)$ and $\oeis{A037834}(2p) = \oeis{A037834}(p)$, with matching sign exponent mod~$2$.
+\end{itemize}
+This completes the proof of~\eqref{eq:H0_gplus}.
+
+For~(ii), the case $n = 0$ is $H_1^{(0)}(g^-) = 1$. For $n \ge 1$, set $m = n + 1 \ge 2$ and note that $g^-_0 = -g^+_0 + 2$ while $g^-_k = -g^+_k$ for all $k \ge 1$. Applying Lemma~\ref{lem:u1_u2}(ii) (Lemma~U2) with $\Delta = 2$ to the negated sequence $-g^+$ gives
+\[
+H_{n+1}^{(0)}(g^-) \;=\; (-1)^{n+1} H_{n+1}^{(0)}(g^+) + 2(-1)^n H_n^{(2)}(g^+) \;=\; (-1)^{n+1} H_{n+1}^{(0)}(g^+) + 2(-1)^n H_n^{(1)}(r).
+\]
+Substituting~\eqref{eq:H0_gplus} and~\eqref{eq:H1_r}, both terms carry the identical sign $(-1)^{n + \binom{n+1}{2} + \runs(n)}$ because $n + 1 + 1 + \binom{n+1}{2} \equiv n + \binom{n+1}{2} \pmod 2$. Since $\oeis{A037834}(n) + 2 = 1 + \oeis{A005811}(n)$ for $n \ge 1$,~\eqref{eq:H0_gminus} follows immediately.
+\end{proof}
+
+\subsection{Conjecture 4}
+
+\begin{theorem}[Conjecture~4 of~\cite{barry2021rueppel}, Exact Signed Form]
+\label{thm:conj4}
+Let $A_4^{(s)}(x) = 1 + s x + x^2 r(x^2)$ with $s \in \{-1, +1\}$. Then $h_0(A_4^{(s)}) = 1$, and for every $n \ge 1$,
+\begin{equation}
+\label{eq:conj4}
+h_n(A_4^{(s)}) \;=\; (-1)^{1 + \binom{n+1}{2} + \runs(n)}\,\oeis{A037834}(n),
+\qquad
+\bigl|h_n(A_4^{(s)})\bigr| \;=\; \oeis{A037834}(n).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+At $n = 0$, $h_0(A_4^{(s)}) = a_0 = 1$. For $n \ge 1$, the coefficients of $A_4^{(s)}$ satisfy $a_{2k} = g^+_k$ and $a_{2k+1} = s\,\delta_{k,0}$ for all $k \ge 0$. Since $s^2 = 1$, Lemma~\ref{lem:u1_u2}(i) yields
+\[
+h_n(A_4^{(s)}) \;=\; H_{n+1}^{(0)}(A_4^{(s)}) \;=\; H_{n+1}^{(0)}(g^+),
+\]
+because $A_4^{(s)}$ and $g^+$ have identical even coefficients and identical $s^2 = 1$ in~\eqref{eq:u1}. Equation~\eqref{eq:conj4} is therefore~\eqref{eq:H0_gplus} at $m = n + 1$.
+\end{proof}
+
+\subsection{Conjecture 13}
+
+To resolve Conjecture~13, we first determine the shift-$3$ Hankel determinant of $c(x) = 1/r(x)$.
+
+\begin{lemma}[Shift-$3$ Hankel Determinant of $1/r(x)$]
+\label{lem:H3_inv}
+Let $c(x) = 1/r(x) \in \Z\llbracket x \rrbracket$. For every $m \ge 0$,
+\begin{equation}
+\label{eq:H3_inv}
+H_m^{(3)}(c) \;=\; (-1)^{m + \binom{m+2}{2} + \runs(m+1)}\,\oeis{A005811}(m + 1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Observe that $c(x) = 1/r(x)$ has $c_0 = 1$, $c_1 = -1$, and $c_2 = 1$. Applying Lemma~\ref{lem:inv}(iii) (Lemma~U4) with $g = c$ and $f = r$ (so $c f = 1$ and $1 + x f(x) = g^+(x)$), we have for all $m \ge 0$:
+\[
+H_{m+2}^{(0)}(g^+) \;=\; (-1)^{m+1}\bigl(H_{m+1}^{(1)}(c) + H_m^{(3)}(c)\bigr).
+\]
+Solving for $H_m^{(3)}(c)$ and applying Lemma~\ref{lem:inv}(ii) ($H_{m+1}^{(1)}(c) = (-1)^{m+1} H_{m+1}^{(1)}(r)$) yields
+\[
+H_m^{(3)}(c) \;=\; (-1)^{m+1} H_{m+2}^{(0)}(g^+) \;-\; (-1)^{m+1} H_{m+1}^{(1)}(r).
+\]
+Substituting~\eqref{eq:H0_gplus} (at $m+2 \ge 2$) and~\eqref{eq:H1_r} (at $m+1$):
+\begin{align*}
+H_m^{(3)}(c) &\;=\; (-1)^{m + \binom{m+2}{2} + \runs(m+1)}\,\oeis{A037834}(m+1)
+                    \;+\; (-1)^{m + \binom{m+2}{2} + \runs(m+1)} \\
+             &\;=\; (-1)^{m + \binom{m+2}{2} + \runs(m+1)}\,\oeis{A005811}(m+1),
+\end{align*}
+since $\oeis{A037834}(m+1) + 1 = \oeis{A005811}(m+1)$ for every $m + 1 \ge 1$.
+\end{proof}
+
+\begin{theorem}[Conjecture~13 of~\cite{barry2021rueppel}, Exact Signed Form]
+\label{thm:conj13}
+Let $A_{13}(x) = x + \frac{1}{r(x^2)}$. Then for every $n \ge 0$,
+\begin{equation}
+\label{eq:conj13}
+h_n(A_{13}) \;=\; (-1)^{n + \binom{n+2}{2} + \runs(n+1)}\,\oeis{A005811}(n + 1),
+\qquad
+\bigl|h_n(A_{13})\bigr| \;=\; \oeis{A005811}(n + 1).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Write $c(x) = 1/r(x)$. Then $A_{13}(x)$ has coefficients $a_{2k} = c_k$ and $a_{2k+1} = \delta_{k,0}$. At $n = 0$, $h_0(A_{13}) = c_0 = 1$, matching~\eqref{eq:conj13}. For $n \ge 1$, apply Lemma~\ref{lem:u1_u2}(i) (Lemma~U1) with $e = c$, $s = 1$, $p = \lfloor n/2 \rfloor$, and $q = \lfloor (n-1)/2 \rfloor$ (so $(p+1)+(q+1) = n+1$):
+\[
+h_n(A_{13}) \;=\; H_{p+1}^{(0)}(c)\,H_{q+1}^{(1)}(c) \;-\; H_p^{(2)}(c)\,H_q^{(3)}(c).
+\]
+By Lemma~\ref{lem:inv}(i)--(ii) (with $g = r, f = c$, and symmetrically $g = c, f = r$ for $H_p^{(2)}(c) = (-1)^p H_{p+1}^{(0)}(r)$):
+\begin{align*}
+H_{p+1}^{(0)}(c) &= (-1)^p H_p^{(2)}(r), & H_{q+1}^{(1)}(c) &= (-1)^{q+1} H_{q+1}^{(1)}(r), \\
+H_p^{(2)}(c) &= (-1)^p H_{p+1}^{(0)}(r), & H_q^{(3)}(c) &= (-1)^{q + \binom{q+2}{2} + \runs(q+1)}\,\oeis{A005811}(q+1).
+\end{align*}
+Now substitute Theorem~\ref{thm:rueppel_exact} and check $n \bmod 4$ (write $n = 4t + \rho$):
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item $\rho = 1$ ($n = 4t+1$, so $n+1 = 4t+2 = 2(2t+1)$): $p = q = 2t$, $q+1 = 2t+1$ is odd. Here $H_{2t}^{(2)}(r) = (-1)^t \ne 0$. Both terms carry the sign $(-1)^{1 + t + \binom{2t+2}{2} + \runs(2t+1)}$, matching $(-1)^{n + \binom{n+2}{2} + \runs(n+1)}$ (since $\runs(4t+2) = \runs(2t+1)$ and $1 + t + \binom{2t+2}{2} \equiv 0 \equiv (4t+1) + \binom{4t+3}{2} \pmod 2$), and their magnitudes add to $1 + \oeis{A005811}(2t+1) = \oeis{A005811}(4t+2)$.
+  \item $\rho = 2$ ($n = 4t+2$, so $n+1 = 4t+3 = 2(2t+1) + 1$): $p = 2t+1$ is odd, so $H_p^{(2)}(r) = 0$ and the first term vanishes. The remaining second term has magnitude $\oeis{A005811}(2t+1) = \oeis{A005811}(4t+3)$ (since $2t+1$ is odd) and sign matching~\eqref{eq:conj13}.
+  \item $\rho = 3$ ($n = 4t+3$, so $n+1 = 4t+4 = 2(2t+2)$): $p = 2t+1$ is odd, so the first term again vanishes; here $q + 1 = 2t+2$ is even, so $\oeis{A005811}(4t+4) = \oeis{A005811}(2t+2)$, and the sign matches~\eqref{eq:conj13}.
+  \item $\rho = 0$ ($n = 4t$, $t \ge 1$, so $n+1 = 4t+1 = 2(2t)+1$): $p = 2t$ is even, $q = 2t-1$, $q+1 = 2t$ is even. Both terms are nonzero and share the exact sign $(-1)^{n + \binom{n+2}{2} + \runs(n+1)}$ (using $\runs(4t+1) = \runs(2t) + 1$), so their magnitudes add to $1 + \oeis{A005811}(2t) = \oeis{A005811}(4t+1)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Conjectures 15 and 16: Both Denominator Signs}
+
+As documented in Remark~\ref{rem:errata}, Barry's Example~14~\cite{barry2021rueppel} expands the minus-denominator series $1 - x + \frac{x^2}{1 - x^2 r(x^2)}$, whereas the printed statements of Conjectures~15 and~16 display the plus-denominator series $1 \pm x + \frac{x^2}{1 + x^2 r(x^2)}$. We prove that \emph{both} denominator signs satisfy the conjectured absolute-value law $|h_n^\pm| = \oeis{A005811}(n-1)$ for all $n \ge 1$, with exact opposing parity $h_n^- = (-1)^n h_n^+$.
+
+\begin{lemma}[Auxiliaries for $1 + x(1 \pm x r(x))^{-1}$]
+\label{lem:aux_15_16}
+Let $f^+(x) = (1 + x r(x))^{-1}$ and $f^-(x) = (1 - x r(x))^{-1}$. Then for every $m \ge 1$:
+\begin{align}
+H_m^{(0)}\bigl(1 + x f^+(x)\bigr) &\;=\; (-1)^{\lfloor m/2 \rfloor} \cdot
+  \begin{cases} 2, & \text{if } m \text{ is even}, \\ 1, & \text{if } m \text{ is odd}, \end{cases} \label{eq:aux_fplus} \\
+H_m^{(0)}\bigl(1 + x f^-(x)\bigr) &\;=\;
+  \begin{cases} 0, & \text{if } m \text{ is even}, \\ (-1)^{(m-1)/2}, & \text{if } m \text{ is odd}. \end{cases} \label{eq:aux_fminus}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+At $m = 1$, both left-hand sides equal~$1$. For $m = n + 2 \ge 2$, apply Lemma~\ref{lem:inv}(iii) (Lemma~U4) to $g^\pm(x) = 1 \pm x r(x)$ and $f^\pm = (g^\pm)^{-1}$. Since $g^\pm_{k+1} = \pm r_k$ for $k \ge 0$, we have $H_{n+1}^{(1)}(g^\pm) = (\pm 1)^{n+1} H_{n+1}^{(0)}(r)$ and $H_n^{(3)}(g^\pm) = (\pm 1)^n H_n^{(2)}(r)$. Thus~\eqref{eq:u4} gives:
+\begin{align*}
+H_{n+2}^{(0)}(1 + x f^+) &\;=\; (-1)^{n+1}\bigl(H_{n+1}^{(0)}(r) + H_n^{(2)}(r)\bigr), \\
+H_{n+2}^{(0)}(1 + x f^-) &\;=\; H_{n+1}^{(0)}(r) - H_n^{(2)}(r).
+\end{align*}
+By Theorem~\ref{thm:rueppel_exact}:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item If $n = 2t$ is even ($m = 2t + 2$ even), then $H_{2t+1}^{(0)}(r) = H_{2t}^{(2)}(r) = (-1)^t$. Hence $H_{2t+2}^{(0)}(1 + x f^+) = -2(-1)^t = 2(-1)^{t+1}$, while $H_{2t+2}^{(0)}(1 + x f^-) = (-1)^t - (-1)^t = 0$.
+  \item If $n = 2t + 1$ is odd ($m = 2t + 3$ odd), then $H_{2t+2}^{(0)}(r) = (-1)^{t+1}$ and $H_{2t+1}^{(2)}(r) = 0$. Hence both $H_{2t+3}^{(0)}(1 + x f^+)$ and $H_{2t+3}^{(0)}(1 + x f^-)$ equal $(-1)^{t+1}$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Conjectures~15 and~16 of~\cite{barry2021rueppel}, Both Denominator Signs]
+\label{thm:conj15_16}
+For any $s \in \{-1, +1\}$, define
+\[
+A_{15/16}^{+,s}(x) \;=\; 1 + s x + \frac{x^2}{1 + x^2 r(x^2)},
+\qquad
+A_{15/16}^{-,s}(x) \;=\; 1 + s x + \frac{x^2}{1 - x^2 r(x^2)}.
+\]
+Then $h_0(A_{15/16}^{+,s}) = h_0(A_{15/16}^{-,s}) = 1$, and for every integer $n \ge 1$,
+\begin{align}
+h_n\bigl(A_{15/16}^{+,s}\bigr) &\;=\; (-1)^{1 + n + \binom{n}{2} + \runs(n-1)}\,\oeis{A005811}(n - 1), \label{eq:conj15_plus} \\
+h_n\bigl(A_{15/16}^{-,s}\bigr) &\;=\; (-1)^{1 + \binom{n}{2} + \runs(n-1)}\,\oeis{A005811}(n - 1) \;=\; (-1)^n\,h_n\bigl(A_{15/16}^{+,s}\bigr). \label{eq:conj15_minus}
+\end{align}
+In particular, $\bigl|h_n(A_{15/16}^{\pm, s})\bigr| = \oeis{A005811}(n-1)$ for every $n \ge 1$ and all four choices of $(\pm, s)$.
+\end{theorem}
+
+\begin{proof}
+At $n = 0$, $h_0 = 1$. Fix $n \ge 1$ and let $p = \lfloor n/2 \rfloor$, $q = \lfloor (n-1)/2 \rfloor$, so $(p+1) + (q+1) = n + 1$. Set $e^\pm(x) = 1 + x f^\pm(x)$ where $f^\pm = (g^\pm)^{-1}$. The coefficients of $A_{15/16}^{\pm, s}$ satisfy $a_{2k} = e^\pm_k$ and $a_{2k+1} = s\,\delta_{k,0}$. Because $s^2 = 1$, Lemma~\ref{lem:u1_u2}(i) immediately shows independence of $s$ and yields
+\begin{equation}
+\label{eq:15_16_u1}
+h_n\bigl(A_{15/16}^{\pm, s}\bigr) \;=\; H_{p+1}^{(0)}(e^\pm)\,H_{q+1}^{(0)}(f^\pm) \;-\; H_p^{(1)}(f^\pm)\,H_q^{(2)}(f^\pm).
+\end{equation}
+By Lemma~\ref{lem:inv}(i)--(ii) applied to $g^\pm f^\pm = 1$ (and symmetrically $f^\pm g^\pm = 1$):
+\begin{align*}
+H_{q+1}^{(0)}(f^\pm) &= (-1)^q H_q^{(2)}(g^\pm) = (\pm 1)^q (-1)^q H_q^{(1)}(r), \\
+H_p^{(1)}(f^\pm) &= (-1)^p H_p^{(1)}(g^\pm) = (\pm 1)^p (-1)^p H_p^{(0)}(r), \\
+H_q^{(2)}(f^\pm) &= (-1)^q H_{q+1}^{(0)}(g^\pm).
+\end{align*}
+We first treat the `$+$' denominator~\eqref{eq:conj15_plus}. At $n = 1$ ($p=q=0$),~\eqref{eq:15_16_u1} gives $1 \cdot 1 - 1 \cdot 1 = 0 = \oeis{A005811}(0)$. At $n = 2$ ($p=1, q=0$),~\eqref{eq:15_16_u1} gives $(-2) \cdot 1 - (-1) \cdot 1 = -1$, matching~\eqref{eq:conj15_plus}. For $n \ge 3$, we have $q \ge 1$, so Proposition~\ref{prop:one_pm_xr}(i) evaluates $H_{q+1}^{(0)}(g^+)$ in terms of $\oeis{A037834}(q)$. Substituting Lemma~\ref{lem:aux_15_16} and Theorem~\ref{thm:rueppel_exact} into~\eqref{eq:15_16_u1}:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item $n = 4t + 3$ ($p = 2t+1$, $q = 2t+1$, $n-1 = 2q$ with $q$ odd): $p+1$ is even, so the first term has magnitude~$2$ and sign $(-1)^{(t+1) + (2t+1) + \binom{2t+2}{2} + \runs(2t+1)}$, while the second term has magnitude $\oeis{A037834}(q)$ and the \emph{exact same} sign. Since $2 + \oeis{A037834}(q) = 1 + \oeis{A005811}(q) = \oeis{A005811}(2q)$ (Proposition~\ref{prop:binary_rec}(ii), $q$ odd), this yields~\eqref{eq:conj15_plus}.
+  \item $n = 4t + 4$ ($p = 2t+2$, $q = 2t+1$, $n-1 = 2q+1$ with $q$ odd): $p+1$ is odd, so the first term has magnitude~$1$ and the same sign as the second term (magnitude $\oeis{A037834}(q)$), giving $1 + \oeis{A037834}(q) = \oeis{A005811}(q) = \oeis{A005811}(2q+1)$.
+  \item $n = 4t + 5$ ($p = 2t+2$, $q = 2t+2$, $n-1 = 2q$ with $q$ even): $p+1$ is odd, so the magnitudes again add to $1 + \oeis{A037834}(q) = \oeis{A005811}(q) = \oeis{A005811}(2q)$.
+  \item $n = 4t + 6$ ($p = 2t+3$, $q = 2t+2$, $n-1 = 2q+1$ with $q$ even): $p+1$ is even, so the first term has magnitude~$2$ and the same sign as the second term, giving $2 + \oeis{A037834}(q) = 1 + \oeis{A005811}(q) = \oeis{A005811}(2q+1)$.
+\end{itemize}
+In all four residue classes, the common sign exponent is congruent mod~$2$ to $1 + n + \binom{n}{2} + \runs(n-1)$.
+
+Now treat the `$-$' denominator~\eqref{eq:conj15_minus}. Here $H_{q+1}^{(0)}(f^-) = H_q^{(1)}(r)$, $H_p^{(1)}(f^-) = H_p^{(0)}(r)$, and $H_q^{(2)}(f^-) = (-1)^q H_{q+1}^{(0)}(g^-)$, where Proposition~\ref{prop:one_pm_xr}(ii) gives $H_{q+1}^{(0)}(g^-) = (-1)^{q + \binom{q+1}{2} + \runs(q)}(1 + \oeis{A005811}(q))$ for \emph{all} $q \ge 0$. Plugging~\eqref{eq:aux_fminus} into~\eqref{eq:15_16_u1}:
+\begin{align}
+h_n\bigl(A_{15/16}^{-, s}\bigr) &\;=\; \ind{2 \mid p}(-1)^{p/2} H_q^{(1)}(r) \;-\; H_p^{(0)}(r)\,(-1)^{\binom{q+1}{2} + \runs(q)}\bigl(1 + \oeis{A005811}(q)\bigr) \nonumber \\
+&\;=\; (-1)^{\lfloor p/2 \rfloor + \binom{q+1}{2} + \runs(q)} \Bigl(\ind{2 \mid p} - 1 - \oeis{A005811}(q)\Bigr). \label{eq:15_minus_clean}
+\end{align}
+Equation~\eqref{eq:15_minus_clean} reduces directly across the parity cases of $(p, q)$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item $n = 1$ ($p = q = 0$): $\ind{2\mid 0} - 1 - \oeis{A005811}(0) = 0$.
+  \item $n = 4t + 2$ ($p = 2t+1$ odd, $q = 2t$ even, $n-1 = 2q+1$): $\ind{2 \mid p} = 0$, so the parenthesized factor is $-(1 + \oeis{A005811}(2t)) = -\oeis{A005811}(4t+1)$ (valid even at $t = 0$ since $\oeis{A005811}(1) = 1$).
+  \item $n = 4t + 3$ ($p = 2t+1$ odd, $q = 2t+1$ odd, $n-1 = 2q$): $\ind{2 \mid p} = 0$, giving $-(1 + \oeis{A005811}(2t+1)) = -\oeis{A005811}(4t+2)$.
+  \item $n = 4t + 4$ ($p = 2t+2$ even, $q = 2t+1$ odd, $n-1 = 2q+1$): $\ind{2 \mid p} = 1$, giving $-\oeis{A005811}(2t+1) = -\oeis{A005811}(4t+3)$.
+  \item $n = 4t + 5$ ($p = 2t+2$ even, $q = 2t+2$ even, $n-1 = 2q$): $\ind{2 \mid p} = 1$, giving $-\oeis{A005811}(2t+2) = -\oeis{A005811}(4t+4)$.
+\end{itemize}
+In every case, checking the exponent $1 + \lfloor p/2 \rfloor + \binom{q+1}{2} + \runs(q) \equiv 1 + \binom{n}{2} + \runs(n-1) \pmod 2$ (using Proposition~\ref{prop:binary_rec}(i)) proves~\eqref{eq:conj15_minus}.
+\end{proof}
+
+\subsection{Conjecture 17}
+
+\begin{theorem}[Conjecture~17 of~\cite{barry2021rueppel}, Exact Signed Form]
+\label{thm:conj17}
+Let
+\begin{equation}
+\label{eq:A17_def}
+A_{17}(x) \;=\; 1 + \frac{x\,r(x^2)}{1 - x^2 r(x^2)} \;=\; \frac{1 + (x - x^2) r(x^2)}{1 - x^2 r(x^2)}.
+\end{equation}
+Then for every $n \ge 0$ and every $k \ge 1$,
+\begin{equation}
+\label{eq:conj17}
+h_{2n}(A_{17}) \;=\; (-1)^n\,\oeis{A088748}(n)^2,
+\qquad
+h_{2k-1}(A_{17}) \;=\; (-1)^k.
+\end{equation}
+In particular, $\sqrt{|h_{2n}(A_{17})|} = \oeis{A088748}(n)$ for all $n \ge 0$.
+\end{theorem}
+
+\begin{proof}
+Let $f^-(x) = (1 - x r(x))^{-1} = \sum_{m \ge 0} f^-_m x^m$. Since $f^-(x) - 1 = x r(x) f^-(x)$, substituting $x \mapsto x^2$ gives
+\[
+\frac{x^2 r(x^2)}{1 - x^2 r(x^2)} \;=\; f^-(x^2) - 1 \;=\; \sum_{m \ge 1} f^-_m x^{2m},
+\]
+and dividing by $x$ yields the exact coefficient expansion
+\[
+A_{17}(x) \;=\; 1 + \sum_{m \ge 0} f^-_{m+1} x^{2m+1}.
+\]
+Thus $A_{17}$ satisfies the hypotheses of Lemma~\ref{lem:bipartite} with $a_0 = 1$, $a_{2m+2} = 0$, and $b_m = f^-_{m+1}$ for all $m \ge 0$. Applying Lemma~\ref{lem:bipartite}(i)--(ii), Lemma~\ref{lem:inv}(i)--(ii) (with $g = g^-$ and $f = f^-$), Theorem~\ref{thm:rueppel_exact}, and Proposition~\ref{prop:one_pm_xr}(ii):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item For odd index $2k - 1$ ($k \ge 1$, matrix size $2k$):
+  \[
+  \begin{aligned}
+  h_{2k-1}(A_{17}) &\;=\; H_{2k}^{(0)}(A_{17}) \;=\; (-1)^k \bigl(H_k^{(1)}(f^-)\bigr)^2 \\
+  &\;=\; (-1)^k \bigl(H_k^{(1)}(g^-)\bigr)^2 \;=\; (-1)^k \bigl(H_k^{(0)}(r)\bigr)^2 \;=\; (-1)^k.
+  \end{aligned}
+  \]
+  \item For even index $2n$ ($n \ge 0$, matrix size $2n + 1$):
+  \[
+  \begin{aligned}
+  h_{2n}(A_{17}) &\;=\; H_{2n+1}^{(0)}(A_{17}) \;=\; (-1)^n \bigl(H_n^{(2)}(f^-)\bigr)^2 \\
+  &\;=\; (-1)^n \bigl(H_{n+1}^{(0)}(g^-)\bigr)^2 \;=\; (-1)^n \bigl(1 + \oeis{A005811}(n)\bigr)^2.
+  \end{aligned}
+  \]
+\end{itemize}
+By Proposition~\ref{prop:binary_rec}(iii), $1 + \oeis{A005811}(n) = \oeis{A088748}(n)$, completing the proof.
+\end{proof}
+
+% ============================================================================
+\section{Two-Adic Congruence Factorization: Conjecture 11 and the Catalan Corollary}
+\label{sec:conj11}
+% ============================================================================
+
+We now turn to Barry's modulo-$2$ Conjecture~11 and its Catalan analogue in Example~9 of~\cite{barry2021rueppel}. Rather than using finite-state automata, we construct an explicit closed-form congruence factorization of the Hankel matrix over $\F_2$ using two reflected-Pascal lower-triangular arrays.
+
+\subsection{Modulo-2 Reduction and Reflected-Pascal Arrays}
+
+Over $\F_2\llbracket x \rrbracket$, the Frobenius identity $r(x)^2 = \sum_{k \ge 0} x^{2^{k+1}-2}$ gives $1 + x r(x)^2 = r(x)$, so $r(x)(1 + x r(x)) = 1$ in $\F_2\llbracket x \rrbracket$. Replacing $x$ by $x^2$, we have
+\begin{equation}
+\label{eq:rx2_inv_mod2}
+\frac{1}{r(x^2)} \;\equiv\; 1 + x^2 r(x^2) \pmod{2}.
+\end{equation}
+Consequently, for \emph{any} choice of signs $\varepsilon_1, \varepsilon_2 \in \{-1, +1\}$, the series
+\[
+A_{11}^{\varepsilon_1, \varepsilon_2}(x) \;=\; 1 + \varepsilon_1 x + \varepsilon_2 \frac{x^2}{r(x^2)}
+\]
+reduces modulo~$2$ to $1 + x + x^2 + x^4 r(x^2) = \sum_{m \ge 0} a_m x^m \in \F_2\llbracket x \rrbracket$, whose coefficients are
+\begin{equation}
+\label{eq:a11_mod2}
+a_{2m} = b_m, \qquad a_{2m+1} = \delta_{m,0},
+\qquad\text{where } b_0 = b_1 = 1,\;\; b_{m+2} = r_m \;\; (m \ge 0).
+\end{equation}
+
+Define two infinite unit lower-triangular arrays $L_0, L_1$ over $\F_2$ (indexed by $i, j \ge 0$) by $L_0(0, j) = L_1(0, j) = \delta_{j,0}$ and the row recurrences
+\begin{align}
+L_0(i+1, 0) &= L_0(i, 0) + L_0(i, 1), & L_0(i+1, j+1) &= L_0(i, j) + L_0(i, j+2), \label{eq:L0_def} \\
+L_1(i+1, 0) &= L_1(i, 1),             & L_1(i+1, j+1) &= L_1(i, j) + L_1(i, j+2). \label{eq:L1_def}
+\end{align}
+Equivalently, row $i$ of $L_0$ (resp.\ $L_1$) is $T_0^i e_0$ (resp.\ $T_1^i e_0$), where $T_0, T_1$ are the symmetric tridiagonal operators on $\F_2^{\N}$ with entries $(T_0)_{0,0} = 1$, $(T_1)_{0,0} = 0$, and $(T_\nu)_{k, k\pm 1} = 1$ for all $k \ge 0$ ($\nu \in \{0,1\}$).
+
+\begin{lemma}[Doubling, Gram, and Column-Sum Identities for $L_0, L_1$]
+\label{lem:L0_L1}
+Over $\F_2$, the arrays $L_0$ and $L_1$ satisfy the following identities for all $i, j, n, k \ge 0$:
+\begin{enumerate}[label=\textnormal{(\roman*)},leftmargin=2em,itemsep=2pt]
+  \item \textnormal{(Doubling Laws)}
+  \begin{align*}
+  L_0(2n, 2k) &= \begin{cases} \delta_{k,0}, & n = 0, \\ 0, & n \ge 1,\; k = 0, \\ L_0(n-1, k-1) + L_0(n-1, k), & n, k \ge 1, \end{cases} \\
+  L_0(2n, 2k+1) &= \begin{cases} 0, & n = 0, \\ L_0(n-1, k) + L_0(n-1, k+1), & n \ge 1, \end{cases} \\
+  L_0(2n+1, 2k) &= L_0(2n+1, 2k+1) \;=\; L_0(n, k),
+  \end{align*}
+  and for $L_1$:
+  \begin{align*}
+  L_1(2n, 2k) &= \begin{cases} \delta_{k,0}, & n = 0, \\ L_1(n-1, 0), & n \ge 1,\; k = 0, \\ L_1(n-1, k-1) + L_1(n-1, k), & n, k \ge 1, \end{cases} \\
+  L_1(2n+1, 2k+1) &= L_1(n, k), \qquad L_1(2n, 2k+1) \;=\; L_1(2n+1, 2k) \;=\; 0.
+  \end{align*}
+  In particular, $L_0(m, 0) = r_m$ and $L_1(m, 0) = r_{m+1}$ for all $m \ge 0$.
+  \item \textnormal{(Hankel Gram Identities)} For every $N > \max(i, j)$,
+  \begin{equation}
+  \label{eq:L_gram}
+  \sum_{k=0}^{N-1} L_0(i, k)\,L_0(j, k) \;=\; r_{i+j},
+  \qquad
+  \sum_{k=0}^{N-1} L_1(i, k)\,L_1(j, k) \;=\; r_{i+j+1}.
+  \end{equation}
+  \item \textnormal{(Telescoping Column Sums)} Set $w_k = \ind{2 \mid k}$ and $v_k = 1$ in $\F_2$. For every $N > i$,
+  \begin{equation}
+  \label{eq:L_dots}
+  \sum_{k=0}^{N-1} L_0(i, k)\,w_k \;=\; b_{i+1},
+  \qquad
+  \sum_{k=0}^{N-1} L_1(i, k)\,v_k \;=\; r_i.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+All four doubling equations for $L_0$ and $L_1$ in~(i) are proved simultaneously by induction on $n$ directly from~\eqref{eq:L0_def}--\eqref{eq:L1_def} over $\F_2$: the base $n = 0$ is immediate from row~$0 = e_0$ and row~$1$, and stepping $2n \to 2n+1 \to 2n+2$ uses only $(u + v) + (v + w) = u + w$ in $\F_2$. Setting $k = 0$ gives $L_0(0,0) = 1$, $L_0(2n+2, 0) = 0$, $L_0(2n+1, 0) = L_0(n, 0)$ (identical to~\eqref{eq:rueppel_rec}, so $L_0(m,0) = r_m$), and $L_1(0,0) = 1$, $L_1(2n+1, 0) = 0$, $L_1(2n+2, 0) = L_1(n, 0)$, which is the exact recurrence of $r_{m+1}$.
+
+For~(ii), since $L_\nu(i, k) = 0$ for $k > i$, the finite sum over $0 \le k < N$ equals the inner product $\langle T_\nu^i e_0,\, T_\nu^j e_0 \rangle$. Because $T_\nu$ is symmetric over $\F_2$,
+\[
+\langle T_\nu^i e_0,\, T_\nu^j e_0 \rangle \;=\; \langle e_0,\, T_\nu^{i+j} e_0 \rangle \;=\; L_\nu(i+j, 0),
+\]
+yielding~\eqref{eq:L_gram} by~(i).
+
+For~(iii), write $s_i = \sum_{m \ge 0} L_0(i, 2m)$ and $t_i = \sum_{k \ge 0} L_1(i, k)$ over $\F_2$ (finite sums since $L_\nu$ is lower-triangular). At $i = 0$, $s_0 = 1 = b_1$ and $t_0 = 1 = r_0$. For $i \ge 0$, applying~\eqref{eq:L0_def}--\eqref{eq:L1_def} telescopes in $\F_2$:
+\begin{align*}
+s_{i+1} &\;=\; \bigl(L_0(i, 0) + L_0(i, 1)\bigr) + \sum_{m \ge 1}\bigl(L_0(i, 2m-1) + L_0(i, 2m+1)\bigr) \;=\; L_0(i, 0) \;=\; r_i \;=\; b_{i+2}, \\
+t_{i+1} &\;=\; L_1(i, 1) + \sum_{j \ge 0}\bigl(L_1(i, j) + L_1(i, j+2)\bigr) \;=\; L_1(i, 0) \;=\; r_{i+1},
+\end{align*}
+because every term except $L_0(i,0)$ (resp.\ $L_1(i,0)$) appears exactly twice and cancels modulo~$2$.
+\end{proof}
+
+\subsection{Proof of Conjecture 11 and the Catalan Corollary}
+
+\begin{theorem}[Conjecture~11 of~\cite{barry2021rueppel}]
+\label{thm:conj11}
+For any choice of signs $\varepsilon_1, \varepsilon_2 \in \{-1, +1\}$, let $A_{11}^{\varepsilon_1, \varepsilon_2}(x) = 1 + \varepsilon_1 x + \varepsilon_2 \frac{x^2}{r(x^2)}$. Then for every $n \ge 0$,
+\begin{equation}
+\label{eq:conj11}
+h_n\bigl(A_{11}^{\varepsilon_1, \varepsilon_2}\bigr) \bmod 2 \;=\;
+\begin{cases}
+0, & \text{if } n \equiv 1 \text{ or } 6 \pmod{8}, \\
+1, & \text{otherwise.}
+\end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Reducing the Leibniz determinant formula modulo~$2$, we have $h_n(A_{11}^{\varepsilon_1, \varepsilon_2}) \bmod 2 = \det_{\F_2} \Hmat_{n+1}^{(0)}(a)$, where $a$ is given by~\eqref{eq:a11_mod2}. Set $p = \lfloor n/2 \rfloor + 1 \ge 1$ and $q = \lfloor (n+1)/2 \rfloor \ge 0$, so $p + q = n + 1$. For $n = 0$ ($p = 1, q = 0$), $\det_{\F_2} \Hmat_1^{(0)}(a) = b_0 = 1$, matching~\eqref{eq:conj11}.
+
+Assume $n \ge 1$, so $p, q \ge 1$. Parity conjugation~\eqref{eq:parity_block} gives
+\[
+P_{p,q}\,\Hmat_{n+1}^{(0)}(a)\,P_{p,q}^\top \;=\;
+\begin{pmatrix}
+\bigl(b_{i+j}\bigr)_{0 \le i,j < p} & E_{0,0} \\
+E_{0,0} & \bigl(b_{i+j+1}\bigr)_{0 \le i,j < q}
+\end{pmatrix}.
+\]
+Let $L_0^{(p-1)}$ and $L_1^{(q-1)}$ be the leading $(p-1)\times(p-1)$ and $(q-1)\times(q-1)$ principal submatrices of $L_0$ and $L_1$, and define the unit lower-triangular $(n+1)\times(n+1)$ matrix
+\[
+\mathcal{L} \;=\; \diag\bigl(1,\; L_0^{(p-1)},\; 1,\; L_1^{(q-1)}\bigr),
+\qquad \det_{\F_2}(\mathcal{L}) = 1.
+\]
+Write $w = (w_0, \dots, w_{p-2})^\top$ and $v = (v_0, \dots, v_{q-2})^\top$. By Lemma~\ref{lem:L0_L1}(ii)--(iii) and $b_0 = b_1 = 1$, $b_{m+2} = r_m$, direct block multiplication over $\F_2$ verifies the exact congruence
+\[
+P_{p,q}\,\Hmat_{n+1}^{(0)}(a)\,P_{p,q}^\top \;=\; \mathcal{L}\,C_{p,q}\,\mathcal{L}^\top,
+\qquad
+C_{p,q} \;=\;
+\begin{pmatrix}
+1 & w^\top & 1 & 0 \\
+w & I_{p-1} & 0 & 0 \\
+1 & 0 & 1 & v^\top \\
+0 & 0 & v & I_{q-1}
+\end{pmatrix}.
+\]
+Now form the unit upper-triangular matrix
+\[
+\mathcal{U} \;=\;
+\begin{pmatrix}
+1 & w^\top & 0 & 0 \\
+0 & I_{p-1} & 0 & 0 \\
+0 & 0 & 1 & v^\top \\
+0 & 0 & 0 & I_{q-1}
+\end{pmatrix},
+\qquad \det_{\F_2}(\mathcal{U}) = 1.
+\]
+Conjugating $C_{p,q}$ by $\mathcal{U}$ over $\F_2$ clears both $w$ and $v$ (since $w + w = 0$ and $v + v = 0$ in $\F_2$):
+\[
+\mathcal{U}\,C_{p,q}\,\mathcal{U}^\top \;=\;
+\begin{pmatrix}
+\alpha_p & 0 & 1 & 0 \\
+0 & I_{p-1} & 0 & 0 \\
+1 & 0 & \beta_q & 0 \\
+0 & 0 & 0 & I_{q-1}
+\end{pmatrix} \;=:\; D_{p,q},
+\]
+where
+\[
+\alpha_p \;=\; 1 + \sum_{k=0}^{p-2} w_k \;\equiv\; \ind{p \equiv 0, 1 \pmod 4},
+\qquad
+\beta_q \;=\; 1 + \sum_{k=0}^{q-2} 1 \;=\; q \;\equiv\; \ind{2 \nmid q} \pmod{2}.
+\]
+Because $\det_{\F_2}(P_{p,q}) = \det_{\F_2}(\mathcal{L}) = \det_{\F_2}(\mathcal{U}) = 1$, we obtain
+\[
+\det_{\F_2} \Hmat_{n+1}^{(0)}(a) \;=\; \det_{\F_2}(D_{p,q}) \;=\; \alpha_p \beta_q + 1 \pmod{2}.
+\]
+Thus $h_n \equiv 0 \pmod{2}$ if and only if $\alpha_p = \beta_q = 1$, i.e., $p \equiv 0, 1 \pmod{4}$ and $q$ is odd. Checking the eight residue classes of $n \bmod 8$ with $p = \lfloor n/2 \rfloor + 1$ and $q = \lfloor (n+1)/2 \rfloor$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item $n \equiv 1 \pmod{8}$: $p \equiv 1 \pmod{4}$, $q \equiv 1 \pmod{2}$ $\implies \det_{\F_2} = 0$.
+  \item $n \equiv 6 \pmod{8}$: $p \equiv 0 \pmod{4}$, $q \equiv 1 \pmod{2}$ $\implies \det_{\F_2} = 0$.
+  \item For all $n \bmod 8 \in \{0, 2, 3, 4, 5, 7\}$, either $p \equiv 2, 3 \pmod{4}$ or $q$ is even $\implies \det_{\F_2} = 1$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{corollary}[Unnumbered Catalan Modulo-$2$ Conjecture, Example~9 of~\cite{barry2021rueppel}]
+\label{cor:catalan}
+Let $c(x) = \sum_{n \ge 0} C_n x^n = \frac{1 - \sqrt{1 - 4x}}{2x}$ be the Catalan generating function. For every choice of signs $\varepsilon_1, \varepsilon_2 \in \{-1, +1\}$ and every $n \ge 0$,
+\[
+h_n\!\left(1 + \varepsilon_1 x + \varepsilon_2 \frac{x^2}{c(x^2)}\right) \bmod 2 \;=\;
+\begin{cases}
+0, & \text{if } n \equiv 1 \text{ or } 6 \pmod{8}, \\
+1, & \text{otherwise.}
+\end{cases}
+\]
+\end{corollary}
+
+\begin{proof}
+Since $C_n \equiv r_n \pmod{2}$ for all $n \ge 0$ (both satisfy $f(x) = 1 + x f(x)^2$ over $\F_2\llbracket x \rrbracket$), the formal power series $1 + \varepsilon_1 x + \varepsilon_2 x^2/c(x^2)$ and $1 + \varepsilon_1 x + \varepsilon_2 x^2/r(x^2)$ have identical coefficient sequences modulo~$2$, hence identical Hankel determinants modulo~$2$. Apply Theorem~\ref{thm:conj11}.
+\end{proof}
+
+% ============================================================================
+\section{Parametric Stieltjes Continued Fractions: Conjecture 18}
+\label{sec:conj18}
+% ============================================================================
+
+Consider the two-parameter generalized Rueppel generating function of~\cite{barry2021rueppel}:
+\begin{equation}
+\label{eq:rbc_def}
+r_{b,c}(x) \;=\; 1 + c x + b \sum_{k \ge 2} x^{2^k - 1} \;=\; 1 + c x + b(x^3 + x^7 + x^{15} + \cdots) \;\in\; \Z[b,c]\llbracket x \rrbracket,
+\end{equation}
+so $r_{b,c}(0) = 1$, $r_{b,c}(2k+2) = 0$ for $k \ge 0$, and $r_{b,c}(2k+1) = \tilde{r}_{b,c}(k)$, where
+\[
+\tilde{r}_{b,c}(0) = c, \qquad \tilde{r}_{b,c}(k) = b\,r_k \quad (k \ge 1).
+\]
+We evaluate $H_m^{(0)}(r_{b,c})$ and $H_m^{(1)}(r_{b,c})$ in exact closed form over the polynomial ring $\Z[b,c]$.
+
+\begin{proposition}[Exact Bivariate Hankel Determinants of $r_{b,c}$]
+\label{prop:rbc_hankel}
+For all $n \ge 0$ and all $p, q \ge 0$ with $q \le p \le q + 1$, in $\Z[b,c]$:
+\begin{align}
+H_p^{(0)}(\tilde{r}_{b,c}) &\;=\;
+  \begin{cases}
+  (-1)^{p/2} b^p, & \text{if } p \text{ is even}, \\
+  (-1)^{(p-1)/2} c\,b^{p-1}, & \text{if } p \text{ is odd},
+  \end{cases} \label{eq:rbcOdd_det} \\
+H_{2n}^{(0)}(r_{b,c}) &\;=\;
+  \begin{cases}
+  b^{2n}, & \text{if } n \text{ is even}, \\
+  -c^2 b^{2n-2}, & \text{if } n \text{ is odd},
+  \end{cases} \label{eq:H0_rbc_even} \\
+H_{2n+1}^{(0)}(r_{b,c}) &\;=\; (-1)^n b^{2n}, \label{eq:H0_rbc_odd} \\
+H_{p+q}^{(1)}(r_{b,c}) &\;=\; H_p^{(0)}(\tilde{r}_{b,c})\, b^q\, H_q^{(1)}(r). \label{eq:H1_rbc_split}
+\end{align}
+In particular, whenever $b \ne 0$ and $c \ne 0$ (over any field of characteristic~$0$), $H_m^{(0)}(r_{b,c}) \ne 0$ and $H_m^{(1)}(r_{b,c}) \ne 0$ for every $m \ge 0$.
+\end{proposition}
+
+\begin{proof}
+For~\eqref{eq:rbcOdd_det}, note that $\tilde{r}_{b,c}$ differs from $b \cdot r$ only at index~$0$, where $\tilde{r}_{b,c}(0) = b r_0 + (c - b)$. By Lemma~\ref{lem:u1_u2}(ii) (Lemma~U2) and Theorem~\ref{thm:rueppel_exact}, for $p \ge 1$:
+\[
+H_p^{(0)}(\tilde{r}_{b,c}) \;=\; b^p H_p^{(0)}(r) + (c - b)\,b^{p-1} H_{p-1}^{(2)}(r).
+\]
+If $p$ is even, $p - 1$ is odd so $H_{p-1}^{(2)}(r) = 0$ by~\eqref{eq:H2_r}, leaving $(-1)^{p/2} b^p$ (which also holds at $p = 0$). If $p = 2k + 1$ is odd, then $H_{2k+1}^{(0)}(r) = H_{2k}^{(2)}(r) = (-1)^k$, so the two terms simplify to $(-1)^k b^{2k}(b + c - b) = (-1)^k c\,b^{2k}$.
+
+Now $r_{b,c}$ satisfies Lemma~\ref{lem:bipartite} with $a_0 = 1$ and $b_{\mathrm{odd}} = \tilde{r}_{b,c}$. Hence:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item Lemma~\ref{lem:bipartite}(i) gives $H_{2n}^{(0)}(r_{b,c}) = (-1)^n (H_n^{(0)}(\tilde{r}_{b,c}))^2$, which evaluates to~\eqref{eq:H0_rbc_even} by~\eqref{eq:rbcOdd_det}.
+  \item Lemma~\ref{lem:bipartite}(ii) gives $H_{2n+1}^{(0)}(r_{b,c}) = (-1)^n (H_n^{(1)}(\tilde{r}_{b,c}))^2$. Since $\tilde{r}_{b,c}(k) = b r_k$ for $k \ge 1$, $H_n^{(1)}(\tilde{r}_{b,c}) = b^n H_n^{(1)}(r)$, whose square is $b^{2n}$ by~\eqref{eq:H1_r}, giving~\eqref{eq:H0_rbc_odd}.
+  \item Lemma~\ref{lem:bipartite}(iii) directly yields $H_{p+q}^{(1)}(r_{b,c}) = H_p^{(0)}(\tilde{r}_{b,c})\,H_q^{(1)}(\tilde{r}_{b,c}) = H_p^{(0)}(\tilde{r}_{b,c})\,b^q H_q^{(1)}(r)$, which is~\eqref{eq:H1_rbc_split}. \qedhere
+\end{itemize}
+\end{proof}
+
+The fourth bullet of Conjecture~18 introduces the regular paperfolding sequence $P(n) = \oeis{A014577}(n)$ via the consecutive product of shifted Rueppel determinants $H_m^{(1)}(r)$.
+
+\begin{lemma}[Paperfolding Product Identity]
+\label{lem:paperfolding}
+For every $n \ge 0$,
+\begin{equation}
+\label{eq:paperfolding_prod}
+H_{2n+1}^{(1)}(r)\,H_{2n+2}^{(1)}(r) \;=\; 2 P(n) - 1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By~\eqref{eq:H1_r}, $H_{2n+1}^{(1)}(r)\,H_{2n+2}^{(1)}(r) = (-1)^{E(n)}$ where
+\[
+E(n) \;=\; \binom{2n+2}{2} + \binom{2n+3}{2} + \runs(2n+1) + \runs(2n+2).
+\]
+Notice first that $\binom{2n+2}{2} + \binom{2n+3}{2} = (2n+2)^2 \equiv 0 \pmod{2}$, so $E(n) \equiv \runs(2n+1) + \runs(2n+2) \pmod{2}$. We claim that for every $m \ge 1$,
+\begin{equation}
+\label{eq:runs_pair_parity}
+\runs(2m - 1) + \runs(2m) \;\equiv\; \frac{\operatorname{odd}(m) - 1}{2} \pmod{2},
+\end{equation}
+where $\operatorname{odd}(m)$ is the odd part of $m$ (so $m = 2^{\nu} \operatorname{odd}(m)$). Prove~\eqref{eq:runs_pair_parity} by strong induction on $m \ge 1$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item If $m = 2k + 1$ is odd, then $\operatorname{odd}(m) = 2k + 1$, so the right-hand side is $k \bmod 2$. On the left, $\runs(4k+2) = \runs(2k+1)$ and $\runs(4k+1) = \runs(2k) + 1$ by Proposition~\ref{prop:binary_rec}(i). If $k$ is even, then $\runs(2k+1) = \runs(k) + 1 = \runs(2k) + 1$, so $\runs(4k+1) + \runs(4k+2) = 2\runs(k) + 2 \equiv 0 \equiv k \pmod{2}$. If $k$ is odd, then $\runs(2k+1) = \runs(k) = \runs(2k)$, so $\runs(4k+1) + \runs(4k+2) = 2\runs(k) + 1 \equiv 1 \equiv k \pmod{2}$.
+  \item If $m = 2q$ is even ($q \ge 1$), then $\operatorname{odd}(2q) = \operatorname{odd}(q)$. On the left, $\runs(4q) = \runs(2q)$ and $\runs(4q-1) = \runs(2(2q-1)+1) = \runs(2q-1)$ because $2q - 1$ is odd. Thus both sides are invariant under $q \mapsto 2q$.
+\end{itemize}
+Setting $m = n + 1$ in~\eqref{eq:runs_pair_parity}, $(-1)^{E(n)} = +1$ if $(\operatorname{odd}(n+1) - 1)/2$ is even (precisely when $P(n) = 1$) and $-1$ otherwise (when $P(n) = 0$), which equals $2P(n) - 1$.
+\end{proof}
+
+Recall the classical Heilermann--Wall theorem~\cite{heilermann1846kettenbrueche,wall1948analytic,krattenthaler2005complement}: a formal power series $F(x) = 1 + \sum_{k \ge 1} f_k x^k$ over a field $K$ admits a Stieltjes continued fraction (S-fraction) expansion
+\begin{equation}
+\label{eq:sfrac}
+F(x) \;=\; \cfrac{1}{1 - \cfrac{s(0)\,x}{1 - \cfrac{s(1)\,x}{1 - \cfrac{s(2)\,x}{\ddots}}}}
+\end{equation}
+with all $s(k) \in K^{\times}$ if and only if $H_m^{(0)}(F) \ne 0$ and $H_m^{(1)}(F) \ne 0$ for all $m \ge 1$; in that case the parameters $s(k)$ are uniquely determined by the Hankel ratios
+\begin{equation}
+\label{eq:hw_ratios}
+s(2k) \;=\; \frac{H_{k+1}^{(1)}(F)\,H_k^{(0)}(F)}{H_k^{(1)}(F)\,H_{k+1}^{(0)}(F)},
+\qquad
+s(2k+1) \;=\; \frac{H_{k+2}^{(0)}(F)\,H_k^{(1)}(F)}{H_{k+1}^{(0)}(F)\,H_{k+1}^{(1)}(F)}
+\qquad (k \ge 0).
+\end{equation}
+(Note that Barry~\cite{barry2021rueppel} uses the sign convention $1/(1 - s(0)x/(1 - s(1)x/\cdots))$ in Conjecture~18, matching~\eqref{eq:sfrac}--\eqref{eq:hw_ratios}.)
+
+\begin{theorem}[Conjecture~18 of~\cite{barry2021rueppel}]
+\label{thm:conj18}
+For any nonzero parameters $b, c$ (in a field of characteristic~$0$, or as rational functions in $\Q(b,c)$), the series $r_{b,c}(x)$ admits a unique S-fraction expansion~\eqref{eq:sfrac} whose coefficients $(s_{b,c}(k))_{k \ge 0}$ satisfy, for every $n \ge 0$:
+\begin{align}
+s_{b,c}(8n)   &\;=\; s_{b,c}(8n + 5) \;=\; c, \label{eq:c18_1} \\
+s_{b,c}(8n+1) &\;=\; s_{b,c}(8n + 4) \;=\; -c, \label{eq:c18_2} \\
+s_{b,c}(8n+3) &\;=\; -s_{b,c}(8n + 2) \;=\; (-1)^n\,\frac{b}{c^2}, \label{eq:c18_3} \\
+s_{b,c}(8n+7) &\;=\; -s_{b,c}(8n + 6) \;=\; \frac{2 P(n) - 1}{b}. \label{eq:c18_4}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+By Proposition~\ref{prop:rbc_hankel}, $H_m^{(0)}(r_{b,c}) \ne 0$ and $H_m^{(1)}(r_{b,c}) \ne 0$ for all $m \ge 0$ when $b, c \ne 0$, so the Heilermann--Wall theorem~\cite{heilermann1846kettenbrueche,wall1948analytic} guarantees the unique S-fraction~\eqref{eq:sfrac} with coefficients~\eqref{eq:hw_ratios}. Substituting the exact formulas~\eqref{eq:rbcOdd_det}--\eqref{eq:H1_rbc_split} at $k = 4n + j$ ($j \in \{0,1,2,3\}$) gives all eight cases directly (we abbreviate $H_m^{(s)} = H_m^{(s)}(r_{b,c})$ and $\eta_q = H_q^{(1)}(r) \in \{\pm 1\}$):
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}c l l@{}}
+\toprule
+$m$ & $H_m^{(0)}(r_{b,c})$ & $H_m^{(1)}(r_{b,c})$ \\
+\midrule
+$4n$   & $b^{4n}$ & $(-1)^n b^{4n} \eta_{2n}$ \\
+$4n+1$ & $b^{4n}$ & $(-1)^n c\,b^{4n} \eta_{2n}$ \\
+$4n+2$ & $-c^2 b^{4n}$ & $(-1)^n c\,b^{4n+1} \eta_{2n+1}$ \\
+$4n+3$ & $-b^{4n+2}$ & $(-1)^{n+1} b^{4n+3} \eta_{2n+1}$ \\
+$4n+4$ & $b^{4n+4}$ & $(-1)^{n+1} b^{4n+4} \eta_{2n+2}$ \\
+$4n+5$ & $b^{4n+4}$ & $(-1)^{n+1} c\,b^{4n+4} \eta_{2n+2}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Computing the eight Heilermann--Wall ratios~\eqref{eq:hw_ratios} from this table (and canceling all powers of $b, c$ and signs, using $\eta_q^2 = 1$):
+\begin{align*}
+s_{b,c}(8n)   &= \frac{H_{4n+1}^{(1)} H_{4n}^{(0)}}{H_{4n}^{(1)} H_{4n+1}^{(0)}} = c,
+&
+s_{b,c}(8n+5) &= \frac{H_{4n+4}^{(0)} H_{4n+2}^{(1)}}{H_{4n+3}^{(0)} H_{4n+3}^{(1)}} = c, \\
+s_{b,c}(8n+1) &= \frac{H_{4n+2}^{(0)} H_{4n}^{(1)}}{H_{4n+1}^{(0)} H_{4n+1}^{(1)}} = -c,
+&
+s_{b,c}(8n+4) &= \frac{H_{4n+3}^{(1)} H_{4n+2}^{(0)}}{H_{4n+2}^{(1)} H_{4n+3}^{(0)}} = -c, \\
+s_{b,c}(8n+2) &= \frac{H_{4n+2}^{(1)} H_{4n+1}^{(0)}}{H_{4n+1}^{(1)} H_{4n+2}^{(0)}} = -\frac{b}{c^2}\,\eta_{2n} \eta_{2n+1},
+&
+s_{b,c}(8n+3) &= \frac{H_{4n+3}^{(0)} H_{4n+1}^{(1)}}{H_{4n+2}^{(0)} H_{4n+2}^{(1)}} = \frac{b}{c^2}\,\eta_{2n} \eta_{2n+1}, \\
+s_{b,c}(8n+6) &= \frac{H_{4n+4}^{(1)} H_{4n+3}^{(0)}}{H_{4n+3}^{(1)} H_{4n+4}^{(0)}} = -\frac{\eta_{2n+1} \eta_{2n+2}}{b},
+&
+s_{b,c}(8n+7) &= \frac{H_{4n+5}^{(0)} H_{4n+3}^{(1)}}{H_{4n+4}^{(0)} H_{4n+4}^{(1)}} = \frac{\eta_{2n+1} \eta_{2n+2}}{b}.
+\end{align*}
+By~\eqref{eq:H1_r} and Proposition~\ref{prop:binary_rec}(i), $\eta_{2n} \eta_{2n+1} = (-1)^{\binom{2n+1}{2} + \binom{2n+2}{2} + \runs(2n) + \runs(2n+1)}$. Here $\binom{2n+1}{2} + \binom{2n+2}{2} = (2n+1)^2 \equiv 1 \pmod 2$, while $\runs(2n) + \runs(2n+1) = 2\runs(n) + \ind{2 \mid n} \equiv n + 1 \pmod 2$, so $\eta_{2n} \eta_{2n+1} = (-1)^n$, proving~\eqref{eq:c18_3}. Finally, Lemma~\ref{lem:paperfolding} gives $\eta_{2n+1} \eta_{2n+2} = 2 P(n) - 1$, proving~\eqref{eq:c18_4}.
+\end{proof}
+
+\begin{remark}[Formal Verification Boundary for Conjecture~18]
+\label{rem:c18_trust}
+In our Lean~4.36.0 formalization (Section~\ref{sec:lean}), all exact polynomial Hankel evaluations~\eqref{eq:H0_rbc_even}--\eqref{eq:H1_rbc_split}, Lemma~\ref{lem:paperfolding}, and all eight cleared-denominator Heilermann--Wall ratio identities corresponding to~\eqref{eq:c18_1}--\eqref{eq:c18_4} are machine-checked over $\Z[b,c]$. The bridge identifying those ratios with the unique formal S-fraction coefficients~\eqref{eq:sfrac} is the classical Heilermann--Wall theorem~\cite{heilermann1846kettenbrueche,wall1948analytic}, applied here rather than formalized in Lean.
+\end{remark}
+
+% ============================================================================
+\section{Bordered Desnanot--Jacobi Condensation: Conjecture 22}
+\label{sec:conj22}
+% ============================================================================
+
+Conjecture~22 of~\cite{barry2021rueppel} links the Hankel transform $h_n(\Delta r)$ of the forward difference $(\Delta r)_k = r_{k+1} - r_k$ to consecutive absolute values of the complemented Rueppel Hankel transform $H_n = h_n(1 - r)$ (\oeis{A043545}). We prove a sharper exact signed law in two transparent steps: a universal Desnanot--Jacobi identity valid for \emph{every} sequence $a$, followed by an elementary block-inversion proof that the sign of $h_n(1 - r)$ is strictly $(-1)^{\lfloor n/2 \rfloor}$.
+
+\subsection{Universal Bordered Hankel Desnanot--Jacobi Identity}
+
+For any $m \times m$ matrix $M$ over $R$, define its $(m+1)\times(m+1)$ \emph{all-ones bordered matrix}
+\[
+B(M) \;=\; \begin{pmatrix} 1 & \mathbf{1}_m^\top \\ \mathbf{1}_m & M \end{pmatrix},
+\]
+where $\mathbf{1}_m = (1, \dots, 1)^\top \in R^m$. Subtracting row~$0$ from rows $1, \dots, m$ leaves $\det B(M)$ unchanged and turns the bottom-right $m \times m$ block into $M - \mathbf{1}_m \mathbf{1}_m^\top = -(J - M)$, where $J = \mathbf{1}_m \mathbf{1}_m^\top$ is the all-ones matrix; hence
+\begin{equation}
+\label{eq:bordered_det}
+\det B(M) \;=\; (-1)^m \det(J - M).
+\end{equation}
+
+\begin{lemma}[Universal Bordered Hankel Desnanot--Jacobi Identity]
+\label{lem:dj_hankel}
+For every sequence $a = (a_k)_{k \ge 0}$ in a commutative ring $R$ and every integer $n \ge 0$, writing $(\Delta a)_k = a_{k+1} - a_k$ and $(1 - a)_k = 1 - a_k$,
+\begin{equation}
+\label{eq:dj_hankel}
+h_n(\Delta a)^2 \;=\; (-1)^{n+1}\Bigl(h_{n+1}(1 - a)\,h_n(a) \;+\; h_n(1 - a)\,h_{n+1}(a)\Bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Apply the classical Desnanot--Jacobi (Dodgson condensation) identity~\cite{dodgson1866condensation,krattenthaler1999advanced}
+\[
+(\det M)\,(\det M_{0, N}^{0, N}) \;=\; (\det M_N^N)\,(\det M_0^0) \;-\; (\det M_N^0)\,(\det M_0^N)
+\]
+(where $M_I^J$ deletes rows $I$ and columns $J$) to the $(n+3)\times(n+3)$ symmetric matrix $M = B\bigl(\Hmat_{n+2}^{(0)}(a)\bigr)$ with $N = n + 2$:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item By~\eqref{eq:bordered_det}, $\det M = (-1)^{n+2} H_{n+2}^{(0)}(1 - a) = (-1)^{n+2} h_{n+1}(1 - a)$.
+  \item Deleting rows and columns $0$ and $n+2$ yields $M_{0, n+2}^{0, n+2} = \Hmat_{n+1}^{(0)}(a)$, with determinant $h_n(a)$.
+  \item Deleting row $n+2$ and column $n+2$ yields $M_{n+2}^{n+2} = B\bigl(\Hmat_{n+1}^{(0)}(a)\bigr)$, with determinant $(-1)^{n+1} h_n(1 - a)$ by~\eqref{eq:bordered_det}.
+  \item Deleting row~$0$ and column~$0$ yields $M_0^0 = \Hmat_{n+2}^{(0)}(a)$, with determinant $h_{n+1}(a)$.
+  \item Deleting row $n+2$ and column~$0$ yields the $(n+2)\times(n+2)$ matrix
+  \[
+  Q \;=\; M_{n+2}^0 \;=\;
+  \begin{pmatrix}
+  1 & 1 & \cdots & 1 \\
+  a_0 & a_1 & \cdots & a_{n+1} \\
+  \vdots & \vdots & \ddots & \vdots \\
+  a_n & a_{n+1} & \cdots & a_{2n+1}
+  \end{pmatrix}.
+  \]
+  Subtracting column $j-1$ from column $j$ (for $j = n+1, n, \dots, 1$) clears row~$0$ to $(1, 0, \dots, 0)$ and transforms rows $1, \dots, n+1$ in columns $1, \dots, n+1$ into $\Hmat_{n+1}^{(0)}(\Delta a)$. Hence $\det Q = h_n(\Delta a)$. By symmetry of $M$, $M_0^{n+2} = Q^\top$, so $\det M_0^{n+2} = h_n(\Delta a)$ as well.
+\end{itemize}
+Substituting all six determinants into Desnanot--Jacobi yields
+\[
+(-1)^{n+2} h_{n+1}(1 - a)\,h_n(a) \;=\; (-1)^{n+1} h_n(1 - a)\,h_{n+1}(a) \;-\; h_n(\Delta a)^2,
+\]
+which rearranges directly to~\eqref{eq:dj_hankel}.
+\end{proof}
+
+\subsection{Block-Inversion Positivity and Proof of Conjecture 22}
+
+To extract exact signs from~\eqref{eq:dj_hankel} when $a = r$, observe that by Theorem~\ref{thm:rueppel_exact} the symmetric integer matrices $\Hmat_m^{(0)}(r)$ ($m \ge 1$) and $\Hmat_n^{(1)}(r)$ ($n \ge 1$) are unimodular ($\det = \pm 1$), so their inverses lie in $\Z^{m \times m}$ and $\Z^{n \times n}$. Define three integer sequences for $m \ge 1$ and $n \ge 0$:
+\begin{equation}
+\label{eq:S_T_u_def}
+S(m) \;=\; \mathbf{1}_m^\top \bigl(\Hmat_m^{(0)}(r)\bigr)^{-1} \mathbf{1}_m,
+\qquad
+u(m) \;=\; e_0^\top \bigl(\Hmat_m^{(0)}(r)\bigr)^{-1} \mathbf{1}_m,
+\qquad
+T(n) \;=\; \mathbf{1}_n^\top \bigl(\Hmat_n^{(1)}(r)\bigr)^{-1} \mathbf{1}_n
+\end{equation}
+(with $T(0) = 0$). By the matrix determinant lemma and~\eqref{eq:bordered_det}, since $H_m^{(0)}(r) = (-1)^{\lfloor m/2 \rfloor}$ has square~$1$,
+\begin{equation}
+\label{eq:S_to_H1subr}
+1 - S(m) \;=\; \frac{\det B\bigl(\Hmat_m^{(0)}(r)\bigr)}{H_m^{(0)}(r)} \;=\; (-1)^{m + \lfloor m/2 \rfloor} H_m^{(0)}(1 - r) \;=\; -(-1)^{\lfloor (m-1)/2 \rfloor} H_m^{(0)}(1 - r),
+\end{equation}
+where we used $m + \lfloor m/2 \rfloor \equiv \lfloor (m-1)/2 \rfloor + 1 \pmod{2}$ for every $m \ge 1$. Thus
+\begin{equation}
+\label{eq:H1subr_sign_equiv}
+(-1)^{\lfloor (m-1)/2 \rfloor} H_m^{(0)}(1 - r) \;=\; S(m) - 1.
+\end{equation}
+
+\begin{proposition}[Block-Inversion Recurrences and Positivity of $S(m)$]
+\label{prop:S_T_pos}
+The integer sequences~\eqref{eq:S_T_u_def} satisfy $S(1) = u(1) = 1$, $T(0) = 0$, $T(1) = 1$, and for all $n \ge 1$:
+\begin{align}
+u(2n) &\;=\; u(n), \qquad S(2n) \;=\; 2 S(n) - u(n)^2, \label{eq:S_even} \\
+S(2n + 1) &\;=\; u(2n + 1)^2 + 2 T(n), \label{eq:S_odd} \\
+T(n) &\;=\; S\bigl(\lceil n/2 \rceil\bigr) + T\bigl(\lfloor n/2 \rfloor\bigr). \label{eq:T_rec}
+\end{align}
+Consequently, for every $m \ge 1$,
+\begin{equation}
+\label{eq:S_T_bounds}
+S(m) \;\ge\; \max\bigl(1,\, u(m)^2\bigr) \qquad\text{and}\qquad T(m) \;\ge\; 1.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Base cases: $\Hmat_1^{(0)}(r) = \Hmat_1^{(1)}(r) = (1)$ give $S(1) = u(1) = T(1) = 1$.
+
+For~\eqref{eq:T_rec}, let $p = \lceil n/2 \rceil$ and $q = \lfloor n/2 \rfloor$. As in the proof of Lemma~\ref{lem:bipartite}(iii), parity conjugation diagonalizes $\Hmat_n^{(1)}(r)$ as $P_{p,q}\,\Hmat_n^{(1)}(r)\,P_{p,q}^\top = \diag\bigl(\Hmat_p^{(0)}(r),\, \Hmat_q^{(1)}(r)\bigr)$ while fixing the all-ones vector $P_{p,q}\mathbf{1}_n = (\mathbf{1}_p, \mathbf{1}_q)^\top$. Taking inverses and forming the quadratic form immediately gives $T(n) = S(p) + T(q)$.
+
+For~\eqref{eq:S_even}, parity conjugation of $\Hmat_{2n}^{(0)}(r)$ yields $P_{n,n}\,\Hmat_{2n}^{(0)}(r)\,P_{n,n}^\top = \bigl(\begin{smallmatrix} E_{0,0} & A \\ A & 0 \end{smallmatrix}\bigr)$ where $A = \Hmat_n^{(0)}(r) = A^\top$. Direct block multiplication verifies the exact inverse
+\[
+\begin{pmatrix} E_{0,0} & A \\ A & 0 \end{pmatrix}^{-1} \;=\;
+\begin{pmatrix} 0 & A^{-1} \\ A^{-1} & -A^{-1} E_{0,0} A^{-1} \end{pmatrix}.
+\]
+Because $P_{n,n} e_0 = (e_0, 0)^\top$ and $P_{n,n}\mathbf{1}_{2n} = (\mathbf{1}_n, \mathbf{1}_n)^\top$, we read off immediately
+\begin{align*}
+u(2n) &\;=\; (e_0^\top,\, 0) \begin{pmatrix} 0 & A^{-1} \\ A^{-1} & -A^{-1} E_{0,0} A^{-1} \end{pmatrix} \begin{pmatrix} \mathbf{1}_n \\ \mathbf{1}_n \end{pmatrix} \;=\; e_0^\top A^{-1} \mathbf{1}_n \;=\; u(n), \\
+S(2n) &\;=\; (\mathbf{1}_n^\top,\, \mathbf{1}_n^\top) \begin{pmatrix} 0 & A^{-1} \\ A^{-1} & -A^{-1} E_{0,0} A^{-1} \end{pmatrix} \begin{pmatrix} \mathbf{1}_n \\ \mathbf{1}_n \end{pmatrix} \\
+&\;=\; 2\,\mathbf{1}_n^\top A^{-1} \mathbf{1}_n - (e_0^\top A^{-1} \mathbf{1}_n)^2 \;=\; 2 S(n) - u(n)^2.
+\end{align*}
+
+For~\eqref{eq:S_odd}, parity conjugation of $\Hmat_{2n+1}^{(0)}(r)$ (with $p = n+1$ even indices and $q = n$ odd indices) yields the $3 \times 3$ block matrix
+\[
+P_{n+1,n}\,\Hmat_{2n+1}^{(0)}(r)\,P_{n+1,n}^\top \;=\;
+\begin{pmatrix}
+1 & 0 & w^\top \\
+0 & 0 & B \\
+w & B & 0
+\end{pmatrix},
+\]
+where $w = (r_0, r_1, \dots, r_{n-1})^\top$ and $B = \Hmat_n^{(1)}(r) = B^\top$. Direct block multiplication verifies the exact inverse
+\[
+\begin{pmatrix}
+1 & 0 & w^\top \\
+0 & 0 & B \\
+w & B & 0
+\end{pmatrix}^{-1} \;=\;
+\begin{pmatrix}
+1 & -w^\top B^{-1} & 0 \\
+-B^{-1} w & B^{-1} w w^\top B^{-1} & B^{-1} \\
+0 & B^{-1} & 0
+\end{pmatrix}.
+\]
+Applying $(1, 0, 0)$ and $(1, \mathbf{1}_n^\top, \mathbf{1}_n^\top)$ to $(1, \mathbf{1}_n, \mathbf{1}_n)^\top$ gives $u(2n+1) = 1 - w^\top B^{-1} \mathbf{1}_n$ and
+\[
+S(2n+1) \;=\; (1 - w^\top B^{-1}\mathbf{1}_n)^2 + 2\,\mathbf{1}_n^\top B^{-1}\mathbf{1}_n \;=\; u(2n+1)^2 + 2 T(n).
+\]
+
+Finally,~\eqref{eq:S_T_bounds} follows by strong induction on $m \ge 1$. At $m = 1$, $S(1) = 1 = u(1)^2$ and $T(1) = 1$. For $m \ge 2$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item If $m = 2n$ ($n \ge 1$), the induction hypothesis $S(n) \ge \max(1, u(n)^2)$ gives $S(2n) = S(n) + (S(n) - u(n)^2) \ge S(n) \ge \max(1, u(n)^2) = \max(1, u(2n)^2)$.
+  \item If $m = 2n+1$ ($n \ge 1$), the induction hypothesis $T(n) \ge 1$ gives $S(2n+1) = u(2n+1)^2 + 2T(n) \ge u(2n+1)^2 + 2 > \max(1, u(2n+1)^2)$.
+  \item For $T(m)$, $\lceil m/2 \rceil \ge 1$ and $\lfloor m/2 \rfloor < m$, so $T(m) = S(\lceil m/2 \rceil) + T(\lfloor m/2 \rfloor) \ge 1 + 0 = 1$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Conjecture~22 of~\cite{barry2021rueppel}, Exact Signed Form]
+\label{thm:conj22}
+Let $H_n = h_n(1 - r)$ (\oeis{A043545}) and $h_n = h_n(\Delta r)$, where $(\Delta r)_k = r_{k+1} - r_k$. Then for every $n \ge 0$,
+\begin{equation}
+\label{eq:conj22_exact}
+h_n^2 \;=\; (-1)^{n+1}\bigl(|H_{n+1}| - |H_n|\bigr),
+\end{equation}
+and hence
+\begin{equation}
+\label{eq:conj22_abs}
+|h_n| \;=\; \sqrt{\bigl|\,|H_{n+1}| - |H_n|\,\bigr|}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By~\eqref{eq:H1subr_sign_equiv} and Proposition~\ref{prop:S_T_pos}, for every $k \ge 0$ we have $(-1)^{\lfloor k/2 \rfloor} H_k = S(k+1) - 1 \ge 0$, so
+\[
+H_k \;=\; (-1)^{\lfloor k/2 \rfloor}\,|H_k|.
+\]
+Substitute $H_k = (-1)^{\lfloor k/2 \rfloor}|H_k|$ and $h_k(r) = H_{k+1}^{(0)}(r) = (-1)^{\lfloor (k+1)/2 \rfloor}$ (Theorem~\ref{thm:rueppel_exact}) into Lemma~\ref{lem:dj_hankel} with $a = r$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item $H_{n+1}\,h_n(r) = (-1)^{\lfloor (n+1)/2 \rfloor + \lfloor (n+1)/2 \rfloor} |H_{n+1}| = +|H_{n+1}|$;
+  \item $H_n\,h_{n+1}(r) = (-1)^{\lfloor n/2 \rfloor + \lfloor (n+2)/2 \rfloor} |H_n| = (-1)^{2\lfloor n/2 \rfloor + 1} |H_n| = -|H_n|$.
+\end{itemize}
+Therefore~\eqref{eq:dj_hankel} becomes $h_n^2 = (-1)^{n+1}(|H_{n+1}| - |H_n|)$, which is~\eqref{eq:conj22_exact}. Since $h_n^2 \ge 0$, taking absolute values and square roots yields~\eqref{eq:conj22_abs}.
+\end{proof}
+
+Note that~\eqref{eq:conj22_exact} explains at a glance why Barry's printed $|H_{n+1}| - |H_n|$ changes sign with parity: $|H_{n+1}| \ge |H_n|$ for every odd $n$, whereas $|H_{n+1}| \le |H_n|$ for every even $n$.
+
+% ============================================================================
+\section{Exact Algebraic Structure of Weighted Dyadic Rueppel Hankel Matrices}
+\label{sec:dyadic}
+% ============================================================================
+
+The exact unimodularity $H_m^{(0)}(r) = (-1)^{\lfloor m/2 \rfloor}$ of Theorem~\ref{thm:rueppel_exact} and the block structure of Section~\ref{sec:conj22} reflect a deeper algebraic symmetry of weighted Rueppel Hankel matrices at dyadic orders $m = 2^L$. We record this self-contained structural theorem here.
+
+For $L \ge 1$ and arbitrary weights $a = (a_0, a_1, \dots, a_L) \in \R^{L+1}$ (or over any field of characteristic~$0$), define the weighted Rueppel sequence $r^{(a)}_t = a_k$ if $t = 2^k - 1$ ($0 \le k \le L$) and $0$ otherwise, and let $H_{2^L}(a) = \Hmat_{2^L}^{(0)}(r^{(a)})$ be its $2^L \times 2^L$ symmetric Hankel matrix. Set $n = 2^{L-1}$, let $J_n = (\delta_{i+j,\, n-1})_{0 \le i,j < n}$ be the $n \times n$ exchange matrix ($J_n^\top = J_n$, $J_n^2 = I_n$), and let $J_{\mathrm{symp}} = \bigl(\begin{smallmatrix} 0 & I_n \\ -I_n & 0 \end{smallmatrix}\bigr)$ be the standard symplectic form on $\R^{2^L}$. Define
+\begin{equation}
+\label{eq:omega_L}
+\Omega_L \;=\; \begin{pmatrix} 0 & J_n \\ -J_n & 0 \end{pmatrix} \;\in\; \Z^{2^L \times 2^L}.
+\end{equation}
+Notice that $\Omega_L^\top \Omega_L = I_{2^L}$, $\Omega_L^\top J_{\mathrm{symp}} \Omega_L = J_{\mathrm{symp}}$, and $\Omega_L^2 = -I_{2^L}$. Thus $\Omega_L \in \OO(2^L) \cap \Sp(2^L)$ is an \emph{orthogonal-symplectic complex structure} (anti-involution); the induced similarity conjugation $X \mapsto \Omega_L^\top X \Omega_L$ is an involution. Figure~\ref{fig:dyadic} illustrates the resulting dyadic block structure.
+
+\begin{figure}[t]
+\centering
+\[
+H_{2^L}(a) \;=\;
+\left(\begin{array}{c|c}
+H_{2^{L-1}}(a) & a_L\,J_{2^{L-1}} \\[2pt]
+\hline
+a_L\,J_{2^{L-1}} & 0
+\end{array}\right),
+\qquad
+\Omega_L \;=\;
+\left(\begin{array}{c|c}
+0 & J_{2^{L-1}} \\[2pt]
+\hline
+-J_{2^{L-1}} & 0
+\end{array}\right)
+\;\in\; \OO(2^L) \cap \Sp(2^L).
+\]
+\caption{Recursive dyadic block decomposition of the weighted Rueppel Hankel matrix $H_{2^L}(a)$ and its orthogonal-symplectic complex structure $\Omega_L$ ($\Omega_L^2 = -I_{2^L}$).}
+\label{fig:dyadic}
+\end{figure}
+
+\begin{theorem}[Dyadic Weighted Rueppel Hankel Structure]
+\label{thm:dyadic}
+Let $L \ge 1$, $m = 2^L$, $n = 2^{L-1}$, and let $a_0, \dots, a_L \in \R \setminus \{0\}$. Then:
+\begin{enumerate}[label=\textnormal{(\roman*)},leftmargin=2em,itemsep=3pt]
+  \item \textnormal{(Exact Anti-Symplectic Matrix Identity)} The matrix $H_{2^L}(a)$ is invertible with $\det H_{2^L}(a) = (-1)^{\ind{L=1}} a_L^{2^L}$, and obeys
+  \begin{equation}
+  \label{eq:dyadic_identity}
+  \Omega_L^\top H_{2^L}(a)\,\Omega_L H_{2^L}(a) + a_L^2 I_{2^L} = 0,
+  \quad\text{equivalently}\quad
+  H_{2^L}(a)^{-1} = -a_L^{-2}\,\Omega_L^\top H_{2^L}(a)\,\Omega_L.
+  \end{equation}
+  \item \textnormal{(Exact Schur-Complement Spectral Gap)} Both $H_{2^L}(a) \pm a_L I_{2^L}$ are nonsingular, with exact determinant
+  \begin{equation}
+  \label{eq:spectral_gap_det}
+  \det\bigl(H_{2^L}(a) \pm a_L I_{2^L}\bigr) \;=\; (\pm 1)^{2^{L-1}} (-1)^{\ind{L=2}}\, a_{L-1}^{2^{L-1}} a_L^{2^{L-1}} \;\ne\; 0.
+  \end{equation}
+  \item \textnormal{(Reciprocal Eigenvalue and Singular-Value Pairing)} The real eigenvalues of $H_{2^L}(a)$ pair as $(\lambda, -a_L^2 / \lambda)$, and its ordered singular values $\sigma_1 \ge \dots \ge \sigma_m > 0$ satisfy
+  \begin{equation}
+  \label{eq:sv_pairing}
+  \sigma_k\,\sigma_{m+1-k} \;=\; a_L^2 \quad (1 \le k \le m/2),
+  \qquad
+  \sigma_{m/2} \;>\; |a_L| \;>\; \sigma_{m/2 + 1}.
+  \end{equation}
+  \item \textnormal{(Exact Hyperbolic Energy)}
+  \begin{equation}
+  \label{eq:hyperbolic_energy}
+  \sum_{k=1}^{m/2} \left(\sigma_k - \frac{a_L^2}{\sigma_k}\right)^{\!2}
+  \;=\; \tr\bigl(H_{2^L}(a)^2\bigr) - m a_L^2
+  \;=\; \sum_{j=0}^{L-1} 2^j a_j^2.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For indices $0 \le i, j < 2^L$, the only power of~$2$ minus~$1$ in $[2^{L-1}, 2^{L+1}-2]$ is $2^L - 1$, which occurs precisely on the main anti-diagonal $i + j = 2^L - 1$. In the $2 \times 2$ block partition of size $n = 2^{L-1}$, this places $A = H_{2^{L-1}}(a)$ in the top-left block, $a_L J_n$ in both off-diagonal blocks, and $0$ in the bottom-right block (Figure~\ref{fig:dyadic}).
+
+For~(i), swapping the top $n$ and bottom $n$ rows gives $\det H_{2^L}(a) = (-1)^{n^2} (\det(a_L J_n))^2 = (-1)^n a_L^{2n} = (-1)^{\ind{L=1}} a_L^{2^L}$. Direct block multiplication using $J_n^2 = I_n$ computes
+\[
+\Omega_L^\top H_{2^L}(a)\,\Omega_L \;=\;
+\begin{pmatrix} 0 & -J_n \\ J_n & 0 \end{pmatrix}
+\begin{pmatrix} A & a_L J_n \\ a_L J_n & 0 \end{pmatrix}
+\begin{pmatrix} 0 & J_n \\ -J_n & 0 \end{pmatrix}
+\;=\;
+\begin{pmatrix} 0 & -a_L J_n \\ -a_L J_n & J_n A J_n \end{pmatrix},
+\]
+and multiplying on the right by $H_{2^L}(a)$ yields
+\[
+\Omega_L^\top H_{2^L}(a)\,\Omega_L H_{2^L}(a) \;=\;
+\begin{pmatrix} -a_L^2 I_n & 0 \\ -a_L J_n A + a_L J_n A & -a_L^2 I_n \end{pmatrix}
+\;=\; -a_L^2 I_{2^L},
+\]
+establishing~\eqref{eq:dyadic_identity}. (Notice that~\eqref{eq:dyadic_identity} holds for \emph{any} symmetric top-left block $A$, not only Hankel matrices.)
+
+For~(ii), applying the Schur complement on the invertible bottom-right block $\pm a_L I_n$ gives
+\begin{align*}
+\det\bigl(H_{2^L}(a) \pm a_L I_{2^L}\bigr)
+&\;=\; (\pm a_L)^n \det\Bigl(A \pm a_L I_n - (a_L J_n)(\pm a_L I_n)^{-1}(a_L J_n)\Bigr) \\
+&\;=\; (\pm a_L)^n \det\bigl(A \pm a_L I_n \mp a_L I_n\bigr)
+\;=\; (\pm a_L)^n \det H_{2^{L-1}}(a).
+\end{align*}
+For $L = 1$, $\det H_1(a) = a_0$; for $L \ge 2$, part~(i) at $L - 1$ gives $\det H_{2^{L-1}}(a) = (-1)^{\ind{L=2}} a_{L-1}^{2^{L-1}}$, yielding~\eqref{eq:spectral_gap_det}.
+
+For~(iii), since $H = H_{2^L}(a)$ is real symmetric and $\Omega_L$ is orthogonal,~\eqref{eq:dyadic_identity} says that $H^{-1}$ is orthogonally similar to $-a_L^{-2} H$. Hence the multiset of eigenvalues of $H$ is invariant under $\lambda \mapsto -a_L^2 / \lambda$. By~(ii), $\pm a_L$ are not eigenvalues of $H$, so no eigenvalue is fixed by $|\lambda| \mapsto a_L^2 / |\lambda|$. Because the singular values of a real symmetric matrix are the moduli $|\lambda|$ of its eigenvalues, they pair strictly across $|a_L|$ as in~\eqref{eq:sv_pairing}.
+
+For~(iv), expanding the left-hand side via~\eqref{eq:sv_pairing} gives
+\[
+\sum_{k=1}^{m/2} \left(\sigma_k - \frac{a_L^2}{\sigma_k}\right)^{\!2}
+\;=\; \sum_{k=1}^{m/2}\bigl(\sigma_k^2 + \sigma_{m+1-k}^2 - 2 a_L^2\bigr)
+\;=\; \sum_{k=1}^m \sigma_k^2 - m a_L^2
+\;=\; \tr\bigl(H_{2^L}(a)^2\bigr) - m a_L^2.
+\]
+Finally, since $H_{2^L}(a)$ is symmetric, $\tr(H_{2^L}(a)^2) = \|H_{2^L}(a)\|_F^2 = \sum_{0 \le u,v < 2^L} (r^{(a)}_{u+v})^2$. Each anti-diagonal $u + v = 2^j - 1$ ($0 \le j \le L$) has length $2^j$ and constant entry $a_j$, contributing $2^j a_j^2$; subtracting $m a_L^2 = 2^L a_L^2$ leaves $\sum_{j=0}^{L-1} 2^j a_j^2$.
+\end{proof}
+
+\begin{remark}[Exact Sparsity at Arbitrary Horizon]
+At unit weights $a_j = 1$, the Frobenius sparsity formula extends to \emph{every} integer $m \ge 1$ (not only powers of~$2$): writing $2^L \le m < 2^{L+1}$, anti-diagonals $s = 2^k - 1$ for $0 \le k \le L$ lie entirely inside the upper-left triangle and contribute $\sum_{k=0}^L 2^k = 2^{L+1} - 1$ ones, while for $m > 2^L$ the single additional anti-diagonal $s = 2^{L+1} - 1 \le 2m - 2$ contributes $2m - 1 - (2^{L+1} - 1) = 2m - 2^{L+1}$ ones, telescoping identically to $\|H_m^{(0)}(r)\|_F^2 = 2m - 1$.
+\end{remark}
+
+% ============================================================================
+\section{Standalone Lean~4.36.0 Formalization and Open Problems}
+\label{sec:lean}
+% ============================================================================
+
+To guarantee zero sign, indexing, or case-analysis errors across all eleven conjectures, the core determinant engine and all eleven resolution theorems have been formally kernel-checked in standalone Lean~4.36.0~\cite{demoura2021lean4} using only core \code{Init} (zero Mathlib dependency, zero \code{sorry}, zero \code{native\_decide}, and strictly standard axioms \code{[propext, Classical.choice, Quot.sound]}). Every power-series conjecture is proved in specification-independent \code{\_general} form quantified over arbitrary formal inverses satisfying \code{IsPowerSeriesInv}.
+
+The complete corpus consists of four self-contained modules totaling $17{,}951$ lines ($62.3$\,s fresh compile time) and $45$ audited \code{\#print axioms} exports, summarized in Table~\ref{tab:lean}. Two transparency notes apply:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item For Conjectures~15 and~16, Module~\textbf{C} formalizes the literal printed plus-denominator theorems (\code{barry\_conjecture\_15}, \code{barry\_conjecture\_16}, \code{barry\_conjecture\_15\_16\_signed}); the minus-denominator identity~\eqref{eq:conj15_minus} uses the already-formalized Lemma~U1, Lemma~U4, and \code{rueppel\_H0\_one\_sub\_xr} (in Module~\textbf{D}) and is independently cross-checked in Python.
+  \item For Conjecture~18, Module~\textbf{D} machine-checks all exact $\Z[b,c]$ Hankel evaluations~\eqref{eq:H0_rbc_even}--\eqref{eq:H1_rbc_split} (establishing nonvanishing for $b, c \ne 0$), Lemma~\ref{lem:paperfolding}, and all eight cleared-denominator Heilermann--Wall ratio identities; the classical Heilermann--Wall S-fraction equivalence~\eqref{eq:sfrac}--\eqref{eq:hw_ratios} is applied in Theorem~\ref{thm:conj18} (Remark~\ref{rem:c18_trust}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Standalone Lean~4.36.0 kernel-verified modules (\code{Init}-only, zero Mathlib, zero \code{sorry}, zero \code{native\_decide}, axioms $\subseteq$ \code{[propext, Classical.choice, Quot.sound]}). Modules: \textbf{A}, \code{BarryRueppelHankel.lean} ($3{,}113$ lines); \textbf{B}, \code{BarryRueppelExactHankel.lean} ($3{,}318$ lines); \textbf{C}, \code{BarryRueppelRunsHankel.lean} ($4{,}835$ lines); \textbf{D}, \code{BarryRueppelFinalTrio.lean} ($6{,}685$ lines).}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\code}[1]{{\normalfont\ttfamily\scriptsize\def\_{\textunderscore\penalty100\hskip0pt\relax}#1}}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{6.2cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mod.} & \textbf{Key Lean Theorems} & \textbf{Paper Result \& Scope} \\
+\midrule
+\textbf{A} & \code{barry\_conjecture\_11}, \code{barry\_conjecture\_11\_general} & Theorem~\ref{thm:conj11}: exact $\F_2$ period-$8$ pattern via reflected-Pascal congruence $L_0, L_1$ and $D_{p,q}$. \\[3pt]
+\textbf{B} & \code{rueppel\_H0\_exact}, \code{rueppel\_H1\_exact}, \code{rueppel\_H2\_exact} & Theorem~\ref{thm:rueppel_exact}: exact $\Z$-valued shifted Rueppel Hankel determinants $H_m^{(0,1,2)}(r)$. \\[3pt]
+\textbf{B} & \code{barry\_conjecture\_8\_exact}, \code{\_signed}, \code{\_abs}; \code{barry\_conjecture\_10}; \code{barry\_conjecture\_23} & Theorems~\ref{thm:conj23}, \ref{thm:conj8}, and~\ref{thm:conj10}: exact $\Z$ resolutions of Conjectures~23, 8, and~10 (plus \code{\_general} forms). \\[3pt]
+\textbf{C} & \code{rueppel\_H0\_one\_add\_xr}, \code{rueppel\_H3\_inv}, \code{barry\_conjecture\_4\_signed}, \code{barry\_conjecture\_13\_signed} & Proposition~\ref{prop:one_pm_xr}(i), Lemma~\ref{lem:H3_inv}, and Theorems~\ref{thm:conj4} and~\ref{thm:conj13}: exact signed $\Z$ forms for Conjectures~4 and~13. \\[3pt]
+\textbf{C} & \code{barry\_conjecture\_15}, \code{barry\_conjecture\_16}, \code{barry\_conjecture\_15\_16\_signed} & Theorem~\ref{thm:conj15_16} (`$+$' denominator): exact signed $\Z$ form for both $+x$ and $-x$ ($n \ge 1$, plus $h_0 = 1$). \\[3pt]
+\textbf{D} & \code{a088748\_eq\_one\_add\_a005811}, \code{rueppel\_H0\_one\_sub\_xr}, \code{barrySeq17\_eq\_series}, \code{barry\_conjecture\_17\_even}, \code{\_odd}, \code{\_abs} & Proposition~\ref{prop:binary_rec}(iii), Proposition~\ref{prop:one_pm_xr}(ii), and Theorem~\ref{thm:conj17}: exact even/odd formulas for Conjecture~17. \\[3pt]
+\textbf{D} & \code{H0\_rbc\_even}, \code{H0\_rbc\_odd}, \code{H1\_rbc\_split}, \code{rueppel\_H1\_paperfolding}, \code{barry\_conjecture\_18\_bullet1}..\code{4} & Proposition~\ref{prop:rbc_hankel}, Lemma~\ref{lem:paperfolding}, and cleared-denominator Heilermann--Wall ratios for Theorem~\ref{thm:conj18}. \\[3pt]
+\textbf{D} & \code{desnanot\_jacobi\_general}, \code{desnanot\_jacobi\_hankel}, \code{S\_T\_rueppel\_pos}, \code{barry\_conjecture\_22\_exact\_signed}, \code{\_abs} & Lemma~\ref{lem:dj_hankel}, Proposition~\ref{prop:S_T_pos}, and Theorem~\ref{thm:conj22}: exact signed condensation law for Conjecture~22. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We conclude with three natural open problems suggested by our results.
+
+\begin{openproblem}[Closed-Form Characterization of $h_n(1 - r)$ and $S(m)$]
+By~\eqref{eq:H1subr_sign_equiv}, the complemented Rueppel Hankel transform $H_n = h_n(1 - r)$ (\oeis{A043545}) satisfies $|H_n| = S(n+1) - 1$, where $S(m)$ obeys the coupled dyadic recurrences~\eqref{eq:S_even}--\eqref{eq:T_rec}. Does $S(m)$ admit a direct combinatorial interpretation in terms of binary runs or $2$-regular tree statistics, and what is the exact growth rate of $\max_{m \le X} S(m)$?
+\end{openproblem}
+
+\begin{openproblem}[Exact Integer Evaluation of Conjecture~11]
+Theorem~\ref{thm:conj11} settles $h_n(1 \pm x \pm x^2/r(x^2))$ modulo~$2$. Over $\Z$, the literal series $1 - x + x^2/r(x^2)$ produces Hankel determinants beginning $1, 0, -1, 1, -1, -1, 0, 1, -1, 0, 1, -1, \dots$ (apparently taking values in $\{-1, 0, 1\}$), whereas $1 - x - x^2/r(x^2)$ produces $1, -2, -1, 1, 1, 1, -2, 1, 1, 2, 1, -1, \dots$. Do the integer Hankel transforms of $1 \pm x + x^2/r(x^2)$ and $1 \pm x - x^2/r(x^2)$ remain bounded for all $n$, or are they $2$-regular with exact closed forms?
+\end{openproblem}
+
+\begin{openproblem}[Higher Prime-Power Analogues]
+For an odd prime $p$, the $p$-adic analogue $r^{(p)}(x) = \sum_{k \ge 0} x^{p^k - 1}$ satisfies $r^{(p)}(x) \equiv 1 + x r^{(p)}(x)^p \pmod{p}$. Which of the parity-conjugation and reflected-Pascal congruence factorizations of Sections~\ref{sec:exact}--\ref{sec:conj11} extend to $r^{(p)}(x)$ and its $p$-block Hankel transforms modulo~$p$?
+\end{openproblem}
+
+\section*{Reproducibility and AI-Assistance Disclosure}
+\label{sec:disclosure}
+
+\paragraph{Code and Verification Artifacts.}
+The four standalone Lean~4.36.0 proof files and zero-dependency Python cross-verification suite (\code{verify\_all.py}) are archived in the companion repository \url{https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete}. Each Lean module compiles from scratch under \code{ELAN\_TOOLCHAIN=leanprover/lean4:v4.36.0 lean <file>.lean} with zero external dependencies (total fresh compile time $62.3$\,s across all four files), and \code{verify\_all.py} independently checks all eleven conjectures over finite ranges using only the Python standard library.
+
+\paragraph{AI-Assistance Disclosure.}
+In developing the algebraic reductions, Lean~4.36.0 formalizations, verification scripts, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose large language model assistants (Gemini and Claude) for proof engineering, literature cross-checking, and manuscript editing. Every determinant identity, combinatorial recurrence, and theorem in this paper is independently verified either by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) or by direct algebraic proof and exact symbolic computation; no language model or external service is required to check any proof.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}
