@@ -12,7 +12,9 @@
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage[numbers,sort&compress]{natbib}
+\PassOptionsToPackage{hyphens}{url}
 \usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!65!black,urlcolor=blue!55!black]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_}
 
 \hypersetup{
   pdftitle={Exact Resolution of All Eleven Barry--Rueppel Hankel Determinant Conjectures},
@@ -51,21 +53,38 @@
 
 \title{\Large\textbf{Exact Resolution of All Eleven Barry--Rueppel\\Hankel Determinant Conjectures}}
 
-\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. See the Reproducibility and AI-Assistance Disclosure section at the end of the paper.}}
+\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. Human research director and accountable author; mathematical discovery, formal verification, and primary manuscript drafting were carried out with autonomous AI agents (see the Authorship, Methodology, and Verification Notice on page~1 and the full disclosure section at the end of the paper).}}
 
 \date{December 11, 2026}
 
 \begin{document}
 \maketitle
+\vspace{-2.0em}
 
 \begin{abstract}
 Let $r(x) = \sum_{k \ge 0} x^{2^k - 1} = \sum_{n \ge 0} r_n x^n \in \Z\llbracket x \rrbracket$ be the generating function of the Rueppel sequence (\oeis{A036987}), which coincides modulo~$2$ with the Catalan generating function $c(x)$. Motivated by this analogy, Paul Barry (\texttt{arXiv:2107.00442v2}, 2021) formulated eleven numbered conjectures (Conjectures~4, 8, 10, 11, 13, 15, 16, 17, 18, 22, and~23) together with an unnumbered Catalan modulo-$2$ conjecture concerning Hankel transforms, binary run-count sequences, Stieltjes continued fractions, and paperfolding sequences. We prove all eleven conjectures in full, establishing sharper exact signed identities over~$\Z$ in every case where Barry conjectured only absolute values or modulo-$2$ reductions, resolving both denominator sign variants of Conjectures~15 and~16, and documenting several minor errata in the original preprint.
 
 Our proofs are unified by five elementary algebraic mechanisms: even--odd parity conjugation and rank-$1$ off-diagonal block reduction, Toeplitz--Hankel power-series inversion identities, an explicit reflected-Pascal congruence factorization over~$\F_2$, parametric bivariate Hankel evaluations paired with the Heilermann--Wall continued fraction theorem, and a universal bordered Desnanot--Jacobi condensation identity coupled with inverse quadratic-form recurrences. As a companion structural result on the weighted dyadic Rueppel Hankel matrices $H_{2^L}(a)$, we exhibit an explicit orthogonal-symplectic complex structure $\Omega_L \in \OO(2^L) \cap \Sp(2^L)$ satisfying $\Omega_L^\top H_{2^L}(a)\,\Omega_L H_{2^L}(a) + a_L^2 I_{2^L} = 0$, which enforces a strict spectral gap at $\pm a_L$, exact reciprocal singular-value pairing, and a closed-form hyperbolic energy identity. All core determinant evaluations and all eleven conjecture theorems (modulo the classical Heilermann--Wall S-fraction bridge for Conjecture~18) are independently kernel-verified in standalone, zero-Mathlib Lean~4.36.0 using only standard axioms.
 \end{abstract}
+\vspace{-0.8em}
 
 \noindent\textbf{MSC 2020:} 05A15, 11B50, 11B83, 11C20, 15B05, 68V20.\\
 \textbf{Keywords:} Rueppel sequence; Hankel determinant; Hankel transform; Stieltjes continued fraction; binary run count; paperfolding sequence; Desnanot--Jacobi identity; Lean~4 formal verification.
+
+\smallskip
+{\setlength{\fboxsep}{4pt}%
+\noindent\fcolorbox{black!25}{black!3}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+\footnotesize\linespread{0.92}\selectfont
+\setlength{\parskip}{2pt}%
+\noindent\textbf{Authorship, Methodology, and Verification Notice.}
+
+\noindent\textbf{Human author (Josh Roberts):} Problem selection and formulation, research direction, design and operation of the automated discovery and formal-verification pipeline, review of results and framing, and full scholarly accountability for this manuscript.
+
+\noindent\textbf{AI agents and automated systems:} Autonomous mathematical exploration, proof-strategy search, construction of the formal Lean~4.36.0 proofs and deterministic verification scripts, literature cross-checking, and primary drafting of the \LaTeX{} exposition (using general-purpose AI reasoning/coding agents alongside custom local verification harnesses).
+
+\noindent\textbf{Evaluation lens for readers and referees:} No mathematical claim in this paper rests on human or AI authority. Every theorem is independently checkable from the self-contained proofs below and the accompanying machine-checked artifacts (four standalone zero-Mathlib Lean~4.36.0 modules and the zero-dependency Python verification suite \code{verify\_all.py}). Readers and referees should evaluate the work strictly on the faithfulness of the formal definitions to the cited literature, the mathematical validity of the proofs, and the reproducibility of the verification artifacts. See the full \hyperref[sec:disclosure]{Authorship, AI-Agent Role, and Reproducibility Disclosure} at the end of the paper.
+\end{minipage}}}
 
 % ============================================================================
 \section{Introduction and Main Results}
@@ -1451,14 +1470,21 @@ Theorem~\ref{thm:conj11} settles $h_n(1 \pm x \pm x^2/r(x^2))$ modulo~$2$. Over 
 For an odd prime $p$, the $p$-adic analogue $r^{(p)}(x) = \sum_{k \ge 0} x^{p^k - 1}$ satisfies $r^{(p)}(x) \equiv 1 + x r^{(p)}(x)^p \pmod{p}$. Which of the parity-conjugation and reflected-Pascal congruence factorizations of Sections~\ref{sec:exact}--\ref{sec:conj11} extend to $r^{(p)}(x)$ and its $p$-block Hankel transforms modulo~$p$?
 \end{openproblem}
 
-\section*{Reproducibility and AI-Assistance Disclosure}
-\label{sec:disclosure}
+\phantomsection\label{sec:disclosure}
+\section*{Authorship, AI-Agent Role, and Reproducibility Disclosure}
 
-\paragraph{Code and Verification Artifacts.}
-The four standalone Lean~4.36.0 proof files and zero-dependency Python cross-verification suite (\code{verify\_all.py}) are archived in the companion repository \url{https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete}. Each Lean module compiles from scratch under \code{ELAN\_TOOLCHAIN=leanprover/lean4:v4.36.0 lean <file>.lean} with zero external dependencies (total fresh compile time $62.3$\,s across all four files), and \code{verify\_all.py} independently checks all eleven conjectures over finite ranges using only the Python standard library.
+\paragraph{Human Author Role (Josh Roberts).}
+Josh Roberts conceived and formulated the research program, selected the eleven Barry--Rueppel conjectures and companion dyadic spectral targets, directed the automated discovery and formal-verification workflow, reviewed all mathematical claims, structural proofs, and framing, and assumes full scholarly accountability for the manuscript.
 
-\paragraph{AI-Assistance Disclosure.}
-In developing the algebraic reductions, Lean~4.36.0 formalizations, verification scripts, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose large language model assistants (Gemini and Claude) for proof engineering, literature cross-checking, and manuscript editing. Every determinant identity, combinatorial recurrence, and theorem in this paper is independently verified either by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) or by direct algebraic proof and exact symbolic computation; no language model or external service is required to check any proof.
+\paragraph{AI Agent and Automated System Role.}
+Autonomous AI agents and automated verification harnesses carried out mathematical exploration, proof-strategy search across the five algebraic mechanisms, construction of the standalone Lean~4.36.0 formalizations and deterministic verification scripts, literature cross-checking, and primary drafting and editing of the \LaTeX{} manuscript (using general-purpose large language model reasoning/coding assistants, including Gemini and Claude, alongside custom locally trained reasoning models and automated verification harnesses). Every determinant identity, combinatorial recurrence, and theorem in this paper is independently verified either by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) or by direct algebraic proof and exact symbolic computation; no language model or external service is required to check any proof.
+
+\paragraph{Code, Machine Verification, and Reproducibility.}
+The four standalone Lean~4.36.0 proof files and zero-dependency Python cross-verification suite (\code{verify\_all.py}) are archived in the companion repository \url{https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete}. Each Lean module compiles from scratch with zero external dependencies (total fresh compile time $62.3$\,s across all four files) via
+\begin{center}
+  \code{ELAN\_TOOLCHAIN=leanprover/lean4:v4.36.0 lean <file>.lean}
+\end{center}
+and \code{verify\_all.py} independently checks all eleven conjectures over finite ranges using only the Python standard library.
 
 {\small
 \bibliographystyle{plainnat}
