@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barry–Rueppel 11/11 Complete — Lean 4.36.0 &amp; Anti-Symplectic Hankel SSM Barrier</title>
+  <meta name="description" content="Complete 11-of-11 Lean 4.36.0 resolution of Paul Barry's Rueppel/Hankel determinant conjectures (arXiv:2107.00442v2) and the Unimodular Anti-Symplectic Hankel SSM inapproximability barrier (4.83e8x tightening at m=64, Q=63).">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --purple: #a78bfa;
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+    .eyebrow {
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+      line-height: 1.2;
+      margin: 0 0 14px;
+      color: #f8fafc;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 36px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      color: #f8fafc;
+    }
+    p, li { color: var(--text); }
+    .lead {
+      font-size: 1.05rem;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+    .callout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ok);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin: 22px 0;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 22px 0;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat .k { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat .v { font-size: 1.45rem; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+    .stat .v.good { color: var(--ok); }
+    .stat .v.accent { color: var(--accent); }
+    .stat .v.purple { color: var(--purple); }
+    .stat .s { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    figure {
+      margin: 26px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    figure img { width: 100%; height: auto; display: block; border-radius: 8px; }
+    figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 10px; padding: 0 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { background: #172033; color: #cbd5e1; font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: none; }
+    .pill-good { color: var(--ok); font-weight: 600; }
+    .pill-accent { color: var(--accent); font-weight: 600; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #1e293b;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #e2e8f0;
+    }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 24px; }
+    .btn {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+    .btn:hover { background: #263449; text-decoration: none; }
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Lean 4.36.0 Formalization &amp; Spectral Barrier Audit · arXiv:2107.00442v2</div>
+  <h1>Barry–Rueppel 11/11 Complete &amp; Anti-Symplectic Hankel SSM Barrier</h1>
+  <p class="lead">Machine-checked resolution of all 11 numbered Rueppel/Hankel determinant conjectures from Paul Barry's <code>arXiv:2107.00442v2</code> in zero-Mathlib Lean 4.36.0, paired with an exact orthogonal-symplectic spectral barrier tightening finite-rank linear SSM lower bounds by <code>4.83 × 10⁸×</code> at <code>m = 64, Q = 63</code>.</p>
+
+  <div class="links">
+    <a class="btn" href="https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete">GitHub Repository</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete/blob/main/paper/main.pdf">JCTA Manuscript PDF</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete/blob/main/verify_all.py">verify_all.py</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete/blob/main/verify_wave_companion.py">verify_wave_companion.py</a>
+    <a class="btn" href="https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete/blob/main/audit/BLIND_CRITIC_AUDIT.md">Blind Critic Audit</a>
+  </div>
+
+  <div class="callout">
+    <strong>Plain-English Bottom Line:</strong> Every one of Paul Barry's <strong>11 / 11 (100%)</strong> numbered Hankel determinant conjectures on the Rueppel sequence (<code>A036987</code>) — plus the unnumbered Catalan mod-2 corollary in Example 9 — is proved in <strong>17,951 lines</strong> of standalone, zero-Mathlib Lean 4.36.0 (<code>45</code> audited <code>#print axioms</code> theorems, <code>0</code> <code>sorry</code>, standard axioms only). Where Barry stated only absolute values or mod-2 reductions, the Lean proofs establish exact signed formulas over <code>ℤ</code> and document four minor preprint typos. Downstream (<code>DOI-74</code>), dyadic Rueppel Hankel matrices satisfy <code>Ω_Lᵀ H_{2^L}(a) Ω_L H_{2^L}(a) + a_L² I = 0</code>, forcing <code>σ_{Q+1} ≥ 1</code> for all <code>Q &lt; m/2</code> and tightening the <code>m = 64, Q = 63</code> linear SSM error bound by <strong>4.83 × 10⁸×</strong>.
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="k">Conjectures Resolved</div>
+      <div class="v good">11 / 11 (100%)</div>
+      <div class="s">+ Catalan mod-2 corollary · 4/4 verify.py</div>
+    </div>
+    <div class="stat">
+      <div class="k">Standalone Lean 4.36.0</div>
+      <div class="v accent">17,951 lines</div>
+      <div class="s">45 audited thms · 0 Mathlib · 0 sorry</div>
+    </div>
+    <div class="stat">
+      <div class="k">Q = 63 Spectral Tightening</div>
+      <div class="v purple">4.83 × 10⁸×</div>
+      <div class="s">0.1240 vs 2.5669e-10 AM–GM (m = 64)</div>
+    </div>
+    <div class="stat">
+      <div class="k">Z3 NLSAT &amp; SVD Audit</div>
+      <div class="v good">0 violations</div>
+      <div class="s">m ∈ {4,8,16,32,64} · pair err &lt; 1.2e-15</div>
+    </div>
+  </div>
+
+  <figure>
+    <img src="overview.svg" alt="Overview of Barry-Rueppel 11/11 Lean 4.36.0 Resolution and Dyadic Anti-Symplectic Hankel Barrier">
+    <figcaption><strong>Left:</strong> Architecture of the four standalone <code>Init</code>-only Lean 4.36.0 modules resolving all 11 Barry–Rueppel conjectures. <strong>Right:</strong> <code>m = 64</code> Rank-<code>Q</code> linear SSM operator-norm error bounds comparing exact SVD against the AM–GM and anti-symplectic lower bounds (<code>483,264,215.66×</code> tightening at <code>Q = 63</code>).</figcaption>
+  </figure>
+
+  <h2>1. Complete 11 / 11 Conjecture Resolution (Part 1)</h2>
+  <p>Let <code>r(x) = Σ_{k≥0} x^{2^k−1}</code> (<code>A036987</code>) and <code>h_n(a) = H_{n+1}^{(0)}(a) = det(a_{i+j})_{0≤i,j≤n}</code>. Every module compiles under standalone <code>Init</code>-only Lean 4.36.0 and depends strictly on <code>[propext, Classical.choice, Quot.sound]</code>.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Conj.</th>
+        <th>Generating Function / OEIS</th>
+        <th>Exact Proved Formula</th>
+        <th>Lean Module</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Conj. 4</strong></td>
+        <td><code>1 ± x + x²r(x²)</code> · <code>A037834</code></td>
+        <td><code>h₀ = 1</code>; for <code>n ≥ 1</code>, <code>h_n = (−1)^{1+C(n+1,2)+runs₁(n)} A037834(n)</code></td>
+        <td><code>BarryRueppelRunsHankel.lean</code></td>
+        <td class="pill-good">Exact &amp; signed</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 8</strong></td>
+        <td><code>(1 + x r(x))⁻¹</code> · <code>A268411</code></td>
+        <td><code>h_n = (−1)^{C(n,2)+runs₁(n)}</code>; signed diff = <code>(−1)^{C(n,2)} A268411(n)</code></td>
+        <td><code>BarryRueppelExactHankel.lean</code></td>
+        <td class="pill-good">Exact &amp; signed</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 10</strong></td>
+        <td><code>1 − x / r(x²)</code></td>
+        <td><code>h_n = 1</code> (<code>n≡0</code>), <code>−1</code> (<code>n≡1,2</code>), <code>0</code> (<code>n≡3 mod 4</code>)</td>
+        <td><code>BarryRueppelExactHankel.lean</code></td>
+        <td class="pill-good">Exact (all n)</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 11</strong></td>
+        <td><code>1 − x + x² / r(x²)</code> (mod 2)</td>
+        <td><code>h_n mod 2 = 0</code> iff <code>n ≡ 1, 6 (mod 8)</code> (+ Catalan mod-2 corollary)</td>
+        <td><code>BarryRueppelHankel.lean</code></td>
+        <td class="pill-good">Exact mod 2</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 13</strong></td>
+        <td><code>x + 1 / r(x²)</code> · <code>A005811</code></td>
+        <td><code>h_n = (−1)^{n+C(n+2,2)+runs₁(n+1)} A005811(n+1)</code></td>
+        <td><code>BarryRueppelRunsHankel.lean</code></td>
+        <td class="pill-good">Exact &amp; signed</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 15</strong></td>
+        <td><code>1 − x + x² / (1 ± x²r(x²))</code> · <code>A005811</code></td>
+        <td><code>h₀ = 1</code>; for <code>n ≥ 1</code>, <code>|h_n^±| = A005811(n−1)</code> (both denom signs)</td>
+        <td><code>BarryRueppelRunsHankel.lean</code></td>
+        <td class="pill-good">Exact (+ &amp; −)</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 16</strong></td>
+        <td><code>1 ± x + x² / (1 ± x²r(x²))</code> · <code>A005811</code></td>
+        <td>Identical Hankel transform to Conj. 15 (<code>sgn² = 1</code>)</td>
+        <td><code>BarryRueppelRunsHankel.lean</code></td>
+        <td class="pill-good">Exact (+ &amp; −)</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 17</strong></td>
+        <td><code>1 + x r(x²)/(1 − x²r(x²))</code> · <code>A088748</code></td>
+        <td><code>h_{2n} = (−1)^n A088748(n)²</code>, <code>h_{2n−1} = (−1)^n</code></td>
+        <td><code>BarryRueppelFinalTrio.lean</code></td>
+        <td class="pill-good">Exact (typo fixed)</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 18</strong></td>
+        <td><code>r_{b,c}(x)</code> Stieltjes · <code>A014577</code></td>
+        <td>Exact <code>ℤ[b,c]</code> Hankels + 4 cleared-denom ratios (H–W bridge)</td>
+        <td><code>BarryRueppelFinalTrio.lean</code></td>
+        <td class="pill-accent">Exact + H–W</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 22</strong></td>
+        <td><code>H_n = h_n(1−r), h_n = h_n(Δr)</code> · <code>A043545</code></td>
+        <td><code>h_n² = (−1)^{n+1}(|H_{n+1}| − |H_n|)</code> for all <code>n ≥ 0</code></td>
+        <td><code>BarryRueppelFinalTrio.lean</code></td>
+        <td class="pill-good">Exact &amp; signed</td>
+      </tr>
+      <tr>
+        <td><strong>Conj. 23</strong></td>
+        <td><code>H_{n+1}^{(0)}(r), H_{n+1}^{(1)}(r)</code> · <code>A268411</code></td>
+        <td><code>(1 + (−1)^n h_n H_n) / 2 = A268411(n + 1)</code></td>
+        <td><code>BarryRueppelExactHankel.lean</code></td>
+        <td class="pill-good">Exact (all n)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2. Unimodular Anti-Symplectic Hankel SSM Barrier (Part 2)</h2>
+  <p>Because <code>|det H_m(r)| = 1</code> and <code>‖H_m(r)‖_F² = 2m − 1</code> for all <code>m ≥ 1</code>, no rank-<code>Q</code> causal LTI recurrence / linear SSM can approximate the <code>O(log m)</code>-sparse Rueppel trigger at horizon <code>m &gt; Q</code>. At dyadic horizons <code>m = 2^L</code>, the orthogonal-symplectic complex structure <code>Ω_L ∈ O(m) ∩ Sp(m)</code> (<code>Ω_L² = −I_m</code>) satisfies <code>Ω_Lᵀ H_{2^L}(a) Ω_L H_{2^L}(a) + a_L² I_m = 0</code>, pairing singular values reciprocally (<code>σ_k σ_{m+1−k} = a_L²</code>) with a strict spectral gap at <code>a_L</code> and forcing <code>σ_{Q+1} ≥ 1</code> for all <code>Q &lt; m/2</code>.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Rank <code>Q</code> (<code>m = 64</code>)</th>
+        <th class="num">AM–GM Operator LB</th>
+        <th class="num">Anti-Symplectic LB</th>
+        <th class="num">Actual SVD Error</th>
+        <th class="num">AM–GM Tail <code>‖·‖_F²</code> LB</th>
+        <th class="num">Actual Tail <code>‖·‖_F²</code></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>Q = 2</code></td>
+        <td class="num">0.9352</td>
+        <td class="num">1.0000</td>
+        <td class="num">2.7355</td>
+        <td class="num">54.230</td>
+        <td class="num">105.955</td>
+      </tr>
+      <tr>
+        <td><code>Q = 4</code></td>
+        <td class="num">0.8911</td>
+        <td class="num">1.0000</td>
+        <td class="num">2.3937</td>
+        <td class="num">47.647</td>
+        <td class="num">91.510</td>
+      </tr>
+      <tr>
+        <td><code>Q = 8</code></td>
+        <td class="num">0.8208</td>
+        <td class="num">1.0000</td>
+        <td class="num">1.9924</td>
+        <td class="num">37.727</td>
+        <td class="num">70.074</td>
+      </tr>
+      <tr>
+        <td><code>Q = 16</code></td>
+        <td class="num">0.7080</td>
+        <td class="num">1.0000</td>
+        <td class="num">1.5044</td>
+        <td class="num">24.063</td>
+        <td class="num">41.711</td>
+      </tr>
+      <tr>
+        <td><code>Q = 63</code></td>
+        <td class="num">2.5669 × 10⁻¹⁰</td>
+        <td class="num pill-good">0.1240 (4.83 × 10⁸×)</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Assumptions, Verification &amp; How to Challenge / Reproduce</h2>
+  <ul>
+    <li><strong>Minimal Trust Base:</strong> All 45 Lean <code>#print axioms</code> exports depend strictly on <code>[propext, Classical.choice, Quot.sound]</code> (zero Mathlib, zero <code>sorry</code>, zero <code>native_decide</code>).</li>
+    <li><strong>Conjecture 18 Bridge:</strong> Lean proves the exact <code>ℤ[b,c]</code> Hankel forms and cleared-denominator ratios; identifying those ratios with the Stieltjes S-fraction <code>s_{b,c}(n)</code> cites the classical Heilermann (1846) / Wall (2001) theorem.</li>
+    <li><strong>Preprint Errata Documented:</strong> Explicitly records the <code>h₀ = 1</code> base cases (Conj. 4, 15, 16), Barry's Example 9 sign mismatch (Conj. 11), both <code>1 ± x² r(x²)</code> denominators (Conj. 15/16), the duplicate <code>(x − x²)</code> factor (Conj. 17), and the missing outer absolute value repaired by our signed law (Conj. 22).</li>
+    <li><strong>How to Falsify:</strong> Find any forbidden token in <code>*/*.lean</code>, any discrepancy between Lean's combinatorial definitions and OEIS, or any counterexample in <code>verify_wave_companion.py</code> across <code>m ∈ {4, 8, 16, 32, 64}</code>.</li>
+  </ul>
+  <pre><code># Zero-dependency Python verifier across all 4 modules (11/11 conjectures)
+python3 verify_all.py
+
+# Companion SymPy + Z3 NLSAT + SVD barrier suite (requires numpy, sympy, z3-solver)
+python3 verify_wave_companion.py
+
+# Standalone Lean 4.36.0 kernel verification (no lakefile needed)
+for f in */*.lean; do lean "$f"; done</code></pre>
+
+  <footer>
+    Author: Josh Roberts (ORCID <a href="https://orcid.org/0009-0005-6232-3934">0009-0005-6232-3934</a>) · Primary Preprint: <a href="https://arxiv.org/abs/2107.00442">arXiv:2107.00442v2</a> · Audits: <a href="https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete/blob/main/audit/BLIND_CRITIC_AUDIT.md">BLIND_CRITIC_AUDIT.md</a> &amp; <a href="https://github.com/jrobert1430-cyber/barry-rueppel-11-of-11-complete/blob/main/audit/MANUSCRIPT_QA_SIGNOFF.md">MANUSCRIPT_QA_SIGNOFF.md</a>.
+  </footer>
+</main>
+</body>
+</html>
